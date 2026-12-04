@@ -1,12 +1,14 @@
 export function cartReducer(state, action) {
   switch (action.type) {
     case 'add': {
-      const existing = state.find((item) => item.productId === action.productId)
+      const existing = state.find(
+        (item) => String(item.productId) === String(action.productId),
+      )
       if (existing) {
         const currentQty =
           typeof existing.quantity === 'number' ? existing.quantity : 1
         return state.map((item) =>
-          item.productId === action.productId
+          String(item.productId) === String(action.productId)
             ? { ...item, quantity: currentQty + 1 }
             : item,
         )
@@ -17,7 +19,7 @@ export function cartReducer(state, action) {
     case 'changeQuantity': {
       return state
         .map((item) => {
-          if (item.productId !== action.productId) return item
+          if (String(item.productId) !== String(action.productId)) return item
           const currentQty =
             typeof item.quantity === 'number' ? item.quantity : 1
           return { ...item, quantity: currentQty + action.delta }
@@ -27,7 +29,7 @@ export function cartReducer(state, action) {
 
     case 'setQuantity': {
       return state.map((item) => {
-        if (item.productId !== action.productId) return item
+        if (String(item.productId) !== String(action.productId)) return item
         if (action.quantity === '') {
           return { ...item, quantity: '' }
         }
@@ -38,7 +40,9 @@ export function cartReducer(state, action) {
     }
 
     case 'remove': {
-      return state.filter((item) => item.productId !== action.productId)
+      return state.filter(
+        (item) => String(item.productId) !== String(action.productId),
+      )
     }
 
     case 'clear': {

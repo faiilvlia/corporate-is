@@ -1,13 +1,6 @@
 import ProductCard from './ProductCard.jsx'
 
-function ProductList({
-  products,
-  cartItems,
-  onAdd,
-  onSelect,
-  onResetFilters,
-  selectedCar,
-}) {
+function ProductList({ products, onResetFilters }) {
   if (products.length === 0) {
     return (
       <div className="card py-5 text-center my-4">
@@ -35,25 +28,11 @@ function ProductList({
 
   return (
     <div className="row g-4">
-      {products.map((product) => {
-        const item = cartItems.find((i) => i.productId === product.id)
-        let isCompatible = null
-        if (selectedCar) {
-          isCompatible = product.compat.includes(selectedCar.carKey)
-        }
-
-        return (
-          <div key={product.id} className="col-12 col-md-6 col-xl-4">
-            <ProductCard
-              product={product}
-              inCart={item ? item.quantity : 0}
-              onAdd={onAdd}
-              onSelect={onSelect}
-              isCompatible={isCompatible}
-            />
-          </div>
-        )
-      })}
+      {products.map((product) => (
+        <div key={product.id} className="col-12 col-md-6 col-xl-4">
+          <ProductCard product={product} />
+        </div>
+      ))}
     </div>
   )
 }

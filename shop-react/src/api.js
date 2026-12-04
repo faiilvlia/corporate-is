@@ -44,3 +44,7 @@ export function createOrder(order, { signal } = {}) {
     signal,
   })
 }
+
+export function fetchOrder(id, { signal } = {}) {
+  return request(`/orders/${id}`, { signal })
+}

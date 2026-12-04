@@ -1,19 +1,35 @@
 import { useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useCart } from '../context/CartContext.js'
+import { useGarage } from '../context/GarageContext.js'
+import { categoriesList } from '../data/autopartsData.js'
 
-function Header({
-  cartCount,
-  garageCars,
-  selectedCar,
-  onSelectCar,
-  onRemoveCar,
-  onOpenAddCarModal,
-  onToggleMenu,
-  searchQuery,
-  onSearchChange,
-  currentView,
-  onNavigate,
-}) {
+function Header({ onOpenAddCarModal, onToggleMenu }) {
   const [garageOpen, setGarageOpen] = useState(false)
+  const { count } = useCart()
+  const { garageCars, selectedCar, selectCar, removeCar } = useGarage()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const searchQuery = searchParams.get('q') ?? ''
+
+  function handleSearchChange(value) {
+    const isCatalogRoute =
+      location.pathname === '/' || location.pathname.startsWith('/category/')
+    if (isCatalogRoute) {
+      const next = new URLSearchParams(searchParams)
+      if (value) {
+        next.set('q', value)
+      } else {
+        next.delete('q')
+      }
+      next.delete('page')
+      setSearchParams(next, { replace: true })
+    } else {
+      navigate(value ? `/?q=${encodeURIComponent(value)}` : '/')
+    }
+  }
 
   return (
     <header className="cartier-floating-header">
@@ -41,20 +57,16 @@ function Header({
               className="header-search-input"
               placeholder="Поиск по названию, артикулу или OEM..."
               value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
             />
           </div>
         </div>
 
         {/* Центр: Логотип бренда */}
-        <button
-          type="button"
-          className="cartier-brand-center border-0 bg-transparent text-decoration-none"
-          onClick={() => onNavigate('catalog')}
-        >
+        <Link to="/" className="cartier-brand-center text-decoration-none">
           <span className="cartier-main-logo">Veloce</span>
           <span className="cartier-sub-logo">ОРИГИНАЛЬНЫЕ КОМПЛЕКТУЮЩИЕ</span>
-        </button>
+        </Link>
 
         {/* Правая часть: Гараж, Корзина, Профиль */}
         <div className="cartier-header-utilities">
@@ -124,7 +136,7 @@ function Header({
                                 : 'text-secondary'
                             }`}
                             onClick={() => {
-                              onSelectCar(isSelected ? null : car)
+                              selectCar(isSelected ? null : car)
                               setGarageOpen(false)
                             }}
                           >
@@ -135,7 +147,7 @@ function Header({
                             type="button"
                             className="btn btn-link text-muted p-0 ms-2"
                             title="Удалить из гаража"
-                            onClick={() => onRemoveCar(car.id)}
+                            onClick={() => removeCar(car.id)}
                           >
                             ✕
                           </button>
@@ -154,20 +166,17 @@ function Header({
           </div>
 
           {/* Корзина */}
-          <button
-            type="button"
-            className={`utility-link border-0 bg-transparent ${
-              currentView === 'cart' ? 'fw-bold' : ''
-            }`}
-            onClick={() => onNavigate('cart')}
+          <NavLink
+            to="/cart"
+            className={({ isActive }) =>
+              `utility-link text-decoration-none ${isActive ? 'veloce-nav-active' : ''}`
+            }
             title="Корзина"
           >
             <i className="bi bi-bag" />
             <span className="d-none d-md-inline ms-1">КОРЗИНА</span>
-            {cartCount > 0 && (
-              <span className="cart-counter-dot ms-1">{cartCount}</span>
-            )}
-          </button>
+            {count > 0 && <span className="cart-counter-dot ms-1">{count}</span>}
+          </NavLink>
 
           {/* Профиль пользователя */}
           <div className="utility-link d-none d-sm-inline-flex align-items-center">
@@ -176,6 +185,35 @@ function Header({
           </div>
         </div>
       </div>
+
+      {/* Полоса категорий с NavLink (Задание 7) */}
+      <nav
+        className="veloce-category-nav d-none d-md-flex justify-content-center gap-4 px-3 py-2 border-top"
+        aria-label="Категории автозапчастей"
+      >
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) =>
+            `veloce-cat-link ${isActive ? 'active' : ''}`
+          }
+        >
+          Каталог
+        </NavLink>
+        {categoriesList
+          .filter((cat) => cat.slug !== '')
+          .map((cat) => (
+            <NavLink
+              key={cat.slug}
+              to={`/category/${cat.slug}`}
+              className={({ isActive }) =>
+                `veloce-cat-link ${isActive ? 'active' : ''}`
+              }
+            >
+              {cat.name}
+            </NavLink>
+          ))}
+      </nav>
     </header>
   )
 }

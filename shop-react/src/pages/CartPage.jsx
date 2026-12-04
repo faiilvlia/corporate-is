@@ -1,26 +1,45 @@
+import { Link, useNavigate } from 'react-router'
+import CatalogStatus from '../components/CatalogStatus.jsx'
+import { useCart } from '../context/CartContext.js'
+import { useCatalog } from '../context/CatalogContext.js'
+import { useGarage } from '../context/GarageContext.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { formatPrice, FREE_DELIVERY_FROM } from '../utils/format.js'
 
-function CartPage({
-  lines,
-  total,
-  onChangeQuantity,
-  onSetQuantity,
-  onRemove,
-  onClear,
-  onNavigate,
-  selectedCar,
-}) {
+function CartPage() {
+  const {
+    lines,
+    total,
+    changeQuantity,
+    setQuantity,
+    removeFromCart,
+    clearCart,
+  } = useCart()
+  const { status } = useCatalog()
+  const { selectedCar } = useGarage()
+  const navigate = useNavigate()
+
+  useDocumentTitle('Корзина')
+
+  if (status !== 'success') {
+    return (
+      <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
+        <CatalogStatus />
+      </div>
+    )
+  }
+
   const incompatibleParts = selectedCar
     ? lines
         .map((l) => l.product)
-        .filter((p) => p && !p.compat.includes(selectedCar.carKey))
+        .filter((p) => p && !p.compat?.includes(selectedCar.carKey))
     : []
 
   const remainingForFree = FREE_DELIVERY_FROM - total
 
   if (lines.length === 0) {
     return (
-      <div className="pt-4">
+      <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
         <div className="card py-5 text-center my-4 border">
           <div className="card-body py-4">
             <div className="font-serif-luxury display-6 mb-2">
@@ -30,13 +49,9 @@ function CartPage({
               Перейдите в каталог запчастей, чтобы подобрать комплектующие для
               вашего автомобиля.
             </p>
-            <button
-              type="button"
-              className="btn-cartier-dark"
-              onClick={() => onNavigate('catalog')}
-            >
+            <Link to="/" className="btn-cartier-dark text-decoration-none">
               ПЕРЕЙТИ В КАТАЛОГ
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -44,7 +59,7 @@ function CartPage({
   }
 
   return (
-    <div className="pt-4">
+    <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
       {/* Заголовок страницы */}
       <div className="mb-4 border-bottom pb-3 d-flex justify-content-between align-items-end">
         <div>
@@ -56,14 +71,13 @@ function CartPage({
           </div>
           <h1 className="font-serif-luxury display-6 mb-0">Корзина покупателя</h1>
         </div>
-        <button
-          type="button"
-          className="btn btn-link p-0 font-sans-luxury text-muted text-decoration-none"
+        <Link
+          to="/"
+          className="font-sans-luxury text-muted text-decoration-none"
           style={{ fontSize: '0.75rem' }}
-          onClick={() => onNavigate('catalog')}
         >
           ← ВЕРНУТЬСЯ В КАТАЛОГ
-        </button>
+        </Link>
       </div>
 
       {/* Предупреждение о несовместимости с автомобилем в гараже */}
@@ -129,9 +143,12 @@ function CartPage({
 
                       {/* Название, артикул и характеристики */}
                       <div className="col-9 col-sm-4">
-                        <div className="font-serif-luxury fs-6 text-dark d-block mb-1 fw-bold">
+                        <Link
+                          to={`/products/${line.product.id}`}
+                          className="font-serif-luxury fs-6 text-dark d-block mb-1 fw-bold text-decoration-none"
+                        >
                           {line.product.title}
-                        </div>
+                        </Link>
                         <div className="text-muted small mb-1">
                           {line.product.category} • {line.product.manufacturer}
                         </div>
@@ -146,9 +163,7 @@ function CartPage({
                           <button
                             type="button"
                             className="btn btn-outline-secondary btn-sm qty-btn"
-                            onClick={() =>
-                              onChangeQuantity(line.productId, -1)
-                            }
+                            onClick={() => changeQuantity(line.productId, -1)}
                             aria-label="Уменьшить количество"
                           >
                             −
@@ -162,20 +177,20 @@ function CartPage({
                             onChange={(e) => {
                               const val = e.target.value
                               if (val === '') {
-                                onSetQuantity(line.productId, '')
+                                setQuantity(line.productId, '')
                               } else {
                                 const parsed = parseInt(val, 10)
                                 if (!isNaN(parsed)) {
-                                  onSetQuantity(line.productId, parsed)
+                                  setQuantity(line.productId, parsed)
                                 }
                               }
                             }}
                             onBlur={(e) => {
                               const val = parseInt(e.target.value, 10)
                               if (isNaN(val) || val < 1) {
-                                onSetQuantity(line.productId, 1)
+                                setQuantity(line.productId, 1)
                               } else {
-                                onSetQuantity(
+                                setQuantity(
                                   line.productId,
                                   Math.min(val, line.product.stock),
                                 )
@@ -186,7 +201,7 @@ function CartPage({
                             type="button"
                             className="btn btn-outline-secondary btn-sm qty-btn"
                             disabled={qty >= line.product.stock}
-                            onClick={() => onChangeQuantity(line.productId, 1)}
+                            onClick={() => changeQuantity(line.productId, 1)}
                             aria-label="Увеличить количество"
                           >
                             +
@@ -209,7 +224,7 @@ function CartPage({
                           className="btn btn-link text-muted p-1 border-0 bg-transparent"
                           type="button"
                           title="Удалить позицию"
-                          onClick={() => onRemove(line.productId)}
+                          onClick={() => removeFromCart(line.productId)}
                         >
                           <i className="bi bi-trash3 fs-6" />
                         </button>
@@ -222,17 +237,13 @@ function CartPage({
           </div>
 
           <div className="mt-4 d-flex justify-content-between align-items-center">
-            <button
-              type="button"
-              className="btn-cartier btn-sm"
-              onClick={() => onNavigate('catalog')}
-            >
+            <Link to="/" className="btn-cartier btn-sm text-decoration-none">
               ← ВЕРНУТЬСЯ В КАТАЛОГ
-            </button>
+            </Link>
             <button
               type="button"
               className="btn btn-link text-muted small text-decoration-none"
-              onClick={onClear}
+              onClick={clearCart}
             >
               ОЧИСТИТЬ КОРЗИНУ
             </button>
@@ -241,7 +252,7 @@ function CartPage({
 
         {/* Блок Итого к оплате */}
         <div className="col-lg-4">
-          <div className="card p-4 position-sticky border shadow-sm" style={{ top: '100px' }}>
+          <div className="card p-4 position-sticky border shadow-sm" style={{ top: '120px' }}>
             <h5 className="font-sans-luxury mb-3 fs-6">ИТОГО К ОПЛАТЕ</h5>
             <div className="d-flex justify-content-between mb-2 small text-muted">
               <span>Позиций в заказе:</span>
@@ -274,7 +285,7 @@ function CartPage({
             <button
               type="button"
               className="btn-cartier-dark w-100 text-center py-3 mb-3"
-              onClick={() => onNavigate('checkout')}
+              onClick={() => navigate('/checkout')}
             >
               ПЕРЕЙТИ К ОФОРМЛЕНИЮ →
             </button>

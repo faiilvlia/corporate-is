@@ -1,13 +1,7 @@
-const categoriesList = [
-  { slug: '', name: 'ВСЕ АВТОЗАПЧАСТИ', sub: 'ПОЛНЫЙ КАТАЛОГ КОМПЛЕКТУЮЩИХ' },
-  { slug: 'engine', name: 'Двигатель и выхлоп', sub: 'Поршневая группа и ГРМ' },
-  { slug: 'brakes', name: 'Тормозная система', sub: 'Диски, колодки и суппорты' },
-  { slug: 'suspension', name: 'Подвеска и рулевое', sub: 'Амортизаторы, рычаги и тяги' },
-  { slug: 'electrics', name: 'Электрика и свет', sub: 'Зажигание, датчики и оптика' },
-  { slug: 'filters', name: 'Фильтры и масла', sub: 'Масляные, воздушные и ТО' },
-]
+import { NavLink } from 'react-router'
+import { categoriesList } from '../data/autopartsData.js'
 
-function NavigationDrawer({ isOpen, onClose, onSelectCategory }) {
+function NavigationDrawer({ isOpen, onClose }) {
   return (
     <>
       <div
@@ -46,14 +40,16 @@ function NavigationDrawer({ isOpen, onClose, onSelectCategory }) {
 
         <div className="d-flex flex-column gap-2">
           {categoriesList.map((cat, idx) => (
-            <button
+            <NavLink
               key={cat.name}
-              type="button"
-              className="app-menu-item text-start border-0 bg-transparent p-0 w-100"
-              onClick={() => {
-                onSelectCategory(cat.name === 'ВСЕ АВТОЗАПЧАСТИ' ? '' : cat.name)
-                onClose()
-              }}
+              to={cat.slug ? `/category/${cat.slug}` : '/'}
+              end={cat.slug === ''}
+              className={({ isActive }) =>
+                `app-menu-item text-start text-decoration-none w-100 ${
+                  isActive ? 'fw-bold' : ''
+                }`
+              }
+              onClick={onClose}
             >
               <div className="menu-gem-part">
                 <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -119,7 +115,7 @@ function NavigationDrawer({ isOpen, onClose, onSelectCategory }) {
                 <span className="app-menu-item-title">{cat.name}</span>
                 <span className="app-menu-item-sub">{cat.sub}</span>
               </div>
-            </button>
+            </NavLink>
           ))}
         </div>
 

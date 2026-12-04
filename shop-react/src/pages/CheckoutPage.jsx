@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { formatPrice, calculateDiscount } from '../utils/format.js'
+import { Link, Navigate } from 'react-router'
+import { createOrder, fetchProducts } from '../api.js'
+import CatalogStatus from '../components/CatalogStatus.jsx'
+import { useCart } from '../context/CartContext.js'
+import { useCatalog } from '../context/CatalogContext.js'
+import { useGarage } from '../context/GarageContext.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { calculateDiscount, formatPrice } from '../utils/format.js'
 
 const initialForm = {
   name: '',
@@ -40,17 +47,34 @@ function validate(form) {
   return errors
 }
 
-function CheckoutPage({
-  lines,
-  total,
-  isSubmitting,
-  submitError,
-  onNavigate,
-  onSubmitOrder,
-  selectedCar,
-}) {
+function CheckoutPage() {
+  const { lines, total, clearCart } = useCart()
+  const { status } = useCatalog()
+  const { selectedCar } = useGarage()
+
   const [form, setForm] = useState(initialForm)
   const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState(null)
+  const [placedOrderId, setPlacedOrderId] = useState(null)
+
+  useDocumentTitle('Оформление заказа')
+
+  if (placedOrderId !== null) {
+    return <Navigate to={`/orders/${placedOrderId}`} replace />
+  }
+
+  if (status !== 'success') {
+    return (
+      <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
+        <CatalogStatus />
+      </div>
+    )
+  }
+
+  if (lines.length === 0) {
+    return <Navigate to="/cart" replace />
+  }
 
   const errors = validate(form)
   const hasErrors = Object.keys(errors).length > 0
@@ -61,7 +85,7 @@ function CheckoutPage({
   const incompatibleParts = selectedCar
     ? lines
         .map((l) => l.product)
-        .filter((p) => p && !p.compat.includes(selectedCar.carKey))
+        .filter((p) => p && !p.compat?.includes(selectedCar.carKey))
     : []
 
   function handleChange(e) {
@@ -72,20 +96,61 @@ function CheckoutPage({
     }))
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSubmitted(true)
     if (hasErrors) return
 
-    onSubmitOrder({
-      ...form,
-      discount,
-      finalTotal,
-    })
+    setIsSubmitting(true)
+    setSubmitError(null)
+    try {
+      const freshProducts = await fetchProducts()
+      const freshMap = Object.fromEntries(
+        freshProducts.map((p) => [String(p.id), p]),
+      )
+
+      const shortages = []
+      for (const line of lines) {
+        const qty = typeof line.quantity === 'number' ? line.quantity : 1
+        const actual = freshMap[String(line.productId)]
+        const availableStock = actual ? actual.stock : 0
+        if (availableStock < qty) {
+          shortages.push(
+            `«${line.product.title}»: на складе ${availableStock} шт., в корзине ${qty} шт.`,
+          )
+        }
+      }
+
+      if (shortages.length > 0) {
+        setSubmitError(`Недостаточно товара на складе: ${shortages.join('; ')}`)
+        setIsSubmitting(false)
+        return
+      }
+
+      const order = await createOrder({
+        customer: form,
+        items: lines.map((l) => ({
+          productId: l.productId,
+          title: l.product.title,
+          sku: l.product.sku,
+          price: l.product.price,
+          quantity: typeof l.quantity === 'number' ? l.quantity : 1,
+        })),
+        discount,
+        total: finalTotal,
+        createdAt: new Date().toISOString(),
+      })
+
+      setPlacedOrderId(order.id)
+      clearCart()
+    } catch (err) {
+      setSubmitError(err.message)
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <div className="pt-4 mb-5">
+    <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
       <div className="mb-4 border-bottom pb-3">
         <div
           className="font-sans-luxury text-muted mb-1"
@@ -283,14 +348,13 @@ function CheckoutPage({
                 )}
 
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
-                  <button
-                    type="button"
-                    className="btn btn-link p-0 font-sans-luxury text-muted text-decoration-none"
+                  <Link
+                    to="/cart"
+                    className="font-sans-luxury text-muted text-decoration-none"
                     style={{ fontSize: '0.75rem' }}
-                    onClick={() => onNavigate('cart')}
                   >
                     ← ВЕРНУТЬСЯ В КОРЗИНУ
-                  </button>
+                  </Link>
                   <button
                     className="btn-cartier-dark px-5"
                     type="submit"
@@ -305,7 +369,7 @@ function CheckoutPage({
         </div>
 
         <div className="col-lg-5">
-          <div className="card sticky-top border shadow-sm" style={{ top: '100px' }}>
+          <div className="card sticky-top border shadow-sm" style={{ top: '120px' }}>
             <div className="card-header bg-white py-3">СОСТАВ ВАШЕГО ЗАКАЗА</div>
             <ul className="list-group list-group-flush">
               {lines.map((line) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 
 const heroNodes = [
   {
@@ -53,16 +54,13 @@ const heroNodes = [
   },
 ]
 
-function HeroLanding({ onSelectCategory }) {
+function HeroLanding() {
   const [activeCaption, setActiveCaption] = useState('ОТКРЫТЬ КАТАЛОГ УЗЛОВ')
   const [activeNodeId, setActiveNodeId] = useState(null)
+  const navigate = useNavigate()
 
-  function handleNodeClick(category) {
-    onSelectCategory(category)
-    const anchor = document.getElementById('catalog-anchor')
-    if (anchor) {
-      anchor.scrollIntoView({ behavior: 'smooth' })
-    }
+  function handleNodeClick(categorySlug) {
+    navigate(`/category/${categorySlug}`)
   }
 
   return (
@@ -130,7 +128,7 @@ function HeroLanding({ onSelectCategory }) {
                 setActiveCaption('ОТКРЫТЬ КАТАЛОГ УЗЛОВ')
                 setActiveNodeId(null)
               }}
-              onClick={() => handleNodeClick(node.category)}
+              onClick={() => handleNodeClick(node.id)}
             >
               <div className="gem-part-stage">
                 <div className={`stone-gouache-aura ${node.auraClass}`} />

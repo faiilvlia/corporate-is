@@ -1,6 +1,8 @@
+import { Link } from 'react-router'
+
 const currentYear = new Date().getFullYear()
 
-function Footer({ onNavigate, onOpenAddCarModal }) {
+function Footer({ onOpenAddCarModal }) {
   return (
     <footer className="footer mt-5 pt-5 pb-4">
       <div className="container-xxl px-3 px-md-5">
@@ -37,13 +39,9 @@ function Footer({ onNavigate, onOpenAddCarModal }) {
             </div>
             <ul className="list-unstyled small mb-0">
               <li className="mb-2">
-                <button
-                  type="button"
-                  className="btn btn-link p-0 text-white-50 text-decoration-none small"
-                  onClick={() => onNavigate('catalog')}
-                >
+                <Link to="/" className="text-white-50 text-decoration-none">
                   Каталог запчастей
-                </button>
+                </Link>
               </li>
               <li className="mb-2">
                 <button
@@ -55,13 +53,9 @@ function Footer({ onNavigate, onOpenAddCarModal }) {
                 </button>
               </li>
               <li className="mb-2">
-                <button
-                  type="button"
-                  className="btn btn-link p-0 text-white-50 text-decoration-none small"
-                  onClick={() => onNavigate('cart')}
-                >
+                <Link to="/cart" className="text-white-50 text-decoration-none">
                   Корзина
-                </button>
+                </Link>
               </li>
             </ul>
           </div>

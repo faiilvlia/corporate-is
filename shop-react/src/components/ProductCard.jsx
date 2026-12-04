@@ -1,9 +1,20 @@
+import { Link } from 'react-router'
+import { useCart } from '../context/CartContext.js'
+import { useGarage } from '../context/GarageContext.js'
 import { formatPrice } from '../utils/format.js'
 
-function ProductCard({ product, inCart, onAdd, onSelect, isCompatible }) {
+function ProductCard({ product }) {
+  const { getQuantity, addToCart } = useCart()
+  const { selectedCar } = useGarage()
+
+  const inCart = getQuantity(product.id)
   const available = product.stock - inCart
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
+    : null
+
+  const isCompatible = selectedCar
+    ? product.compat?.includes(selectedCar.carKey)
     : null
 
   return (
@@ -44,13 +55,9 @@ function ProductCard({ product, inCart, onAdd, onSelect, isCompatible }) {
       {/* Тело карточки */}
       <div className="p-3 p-xl-4 d-flex flex-column flex-grow-1">
         <h2 className="product-card-title">
-          <button
-            type="button"
-            className="title-link-btn"
-            onClick={() => onSelect && onSelect(product.id)}
-          >
+          <Link to={`/products/${product.id}`} className="title-link-btn">
             {product.title}
-          </button>
+          </Link>
         </h2>
 
         {/* Рейтинг и отзывы */}
@@ -97,11 +104,11 @@ function ProductCard({ product, inCart, onAdd, onSelect, isCompatible }) {
             <button
               className="btn-cartier-dark w-100"
               type="button"
-              disabled={available === 0}
-              onClick={() => onAdd(product.id)}
+              disabled={available <= 0}
+              onClick={() => addToCart(product.id)}
             >
               <i className="bi bi-bag-plus me-1" />
-              <span>{available === 0 ? 'В КОРЗИНЕ' : 'В КОРЗИНУ'}</span>
+              <span>{available <= 0 ? 'В КОРЗИНЕ' : 'В КОРЗИНУ'}</span>
             </button>
           ) : (
             <span
