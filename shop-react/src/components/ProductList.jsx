@@ -4,6 +4,7 @@ function ProductList({
   products,
   cartItems,
   onAdd,
+  onSelect,
   onResetFilters,
   selectedCar,
 }) {
@@ -47,6 +48,7 @@ function ProductList({
               product={product}
               inCart={item ? item.quantity : 0}
               onAdd={onAdd}
+              onSelect={onSelect}
               isCompatible={isCompatible}
             />
           </div>

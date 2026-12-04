@@ -6,6 +6,7 @@ import AddCarModal from './components/AddCarModal.jsx'
 import HeroLanding from './components/HeroLanding.jsx'
 import SidebarFilters from './components/SidebarFilters.jsx'
 import ProductList from './components/ProductList.jsx'
+import ProductDetails from './components/ProductDetails.jsx'
 import ProductSkeleton from './components/ProductSkeleton.jsx'
 import CartPage from './components/CartPage.jsx'
 import CheckoutPage from './components/CheckoutPage.jsx'
@@ -49,6 +50,7 @@ function App() {
   const [selectedCar, setSelectedCar] = useState(initialGarageCars[0])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAddCarModalOpen, setIsAddCarModalOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState(null)
   const [lastOrderSuccess, setLastOrderSuccess] = useState(null)
 
   // Debounced server search (300ms)
@@ -67,21 +69,21 @@ function App() {
   } = useFetch(
     (signal) => fetchProducts({ search: debouncedQuery, signal }),
     [debouncedQuery],
+    {
+      onSuccess(data) {
+        setKnownProducts((prev) => {
+          const next = { ...prev }
+          for (const product of data) {
+            next[product.id] = product
+          }
+          return next
+        })
+        if (debouncedQuery === '') {
+          setTotalCatalogCount(data.length)
+        }
+      },
+    },
   )
-
-  useEffect(() => {
-    if (!fetchedProducts) return
-    setKnownProducts((prev) => {
-      const next = { ...prev }
-      for (const product of fetchedProducts) {
-        next[product.id] = product
-      }
-      return next
-    })
-    if (debouncedQuery === '') {
-      setTotalCatalogCount(fetchedProducts.length)
-    }
-  }, [fetchedProducts, debouncedQuery])
 
   const catalog = fetchedProducts ?? []
 
@@ -169,6 +171,11 @@ function App() {
   function handleSelectCategoryFromHero(category) {
     setFilters((prev) => ({ ...prev, category }))
     setCurrentView('catalog')
+  }
+
+  function getQuantity(productId) {
+    const item = cartItems.find((i) => i.productId === productId)
+    return item && typeof item.quantity === 'number' ? item.quantity : 0
   }
 
   function addToCart(productId) {
@@ -409,6 +416,18 @@ function App() {
                   </div>
                 </div>
 
+                {/* Подробная карточка выбранного товара */}
+                {selectedId !== null && (
+                  <ProductDetails
+                    productId={selectedId}
+                    inCart={getQuantity(selectedId)}
+                    onAdd={addToCart}
+                    onSelect={setSelectedId}
+                    onClose={() => setSelectedId(null)}
+                    selectedCar={selectedCar}
+                  />
+                )}
+
                 {/* Сетка карточек товаров */}
                 {isLoading && <ProductSkeleton count={6} />}
                 {!isLoading && loadError && (
@@ -431,6 +450,7 @@ function App() {
                     products={sortedProducts}
                     cartItems={cartItems}
                     onAdd={addToCart}
+                    onSelect={setSelectedId}
                     onResetFilters={resetFilters}
                     selectedCar={selectedCar}
                   />

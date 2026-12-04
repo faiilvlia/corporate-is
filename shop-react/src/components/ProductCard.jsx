@@ -1,6 +1,6 @@
 import { formatPrice } from '../utils/format.js'
 
-function ProductCard({ product, inCart, onAdd, isCompatible }) {
+function ProductCard({ product, inCart, onAdd, onSelect, isCompatible }) {
   const available = product.stock - inCart
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -44,7 +44,13 @@ function ProductCard({ product, inCart, onAdd, isCompatible }) {
       {/* Тело карточки */}
       <div className="p-3 p-xl-4 d-flex flex-column flex-grow-1">
         <h2 className="product-card-title">
-          <span>{product.title}</span>
+          <button
+            type="button"
+            className="title-link-btn"
+            onClick={() => onSelect && onSelect(product.id)}
+          >
+            {product.title}
+          </button>
         </h2>
 
         {/* Рейтинг и отзывы */}

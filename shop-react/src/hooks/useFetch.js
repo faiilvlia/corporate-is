@@ -1,51 +1,65 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useFetch(loader, deps = []) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
+export function useFetch(loader, deps = [], options = {}) {
+  const { enabled = true, onSuccess } = options
   const [attempt, setAttempt] = useState(0)
-
-  const loaderRef = useRef(loader)
-  loaderRef.current = loader
-
   const depsKey = JSON.stringify(deps)
+  const requestKey = `${depsKey}:${attempt}`
+
+  const [state, setState] = useState({
+    requestKey: null,
+    data: null,
+    error: null,
+  })
+
+  const handlersRef = useRef({ loader, onSuccess })
+  useEffect(() => {
+    handlersRef.current = { loader, onSuccess }
+  })
 
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
+
     const controller = new AbortController()
     let active = true
 
-    async function run() {
-      setIsLoading(true)
-      setError(null)
-      try {
-        const result = await loaderRef.current(controller.signal)
+    handlersRef.current
+      .loader(controller.signal)
+      .then((result) => {
         if (active && !controller.signal.aborted) {
-          setData(result)
-          setIsLoading(false)
+          setState({ requestKey, data: result, error: null })
+          if (handlersRef.current.onSuccess) {
+            handlersRef.current.onSuccess(result)
+          }
         }
-      } catch (err) {
+      })
+      .catch((err) => {
         if (err.name === 'AbortError') {
           return
         }
         if (active && !controller.signal.aborted) {
-          setError(err)
-          setIsLoading(false)
+          setState({ requestKey, data: null, error: err })
         }
-      }
-    }
-
-    run()
+      })
 
     return () => {
       active = false
       controller.abort()
     }
-  }, [depsKey, attempt])
+  }, [requestKey, enabled])
 
   function reload() {
     setAttempt((prev) => prev + 1)
   }
 
-  return { data, error, isLoading, reload }
+  const isLoading = enabled && state.requestKey !== requestKey
+
+  return {
+    data: state.data,
+    error: state.error,
+    isLoading,
+    reload,
+  }
 }
