@@ -124,6 +124,13 @@ function App() {
     0,
   )
 
+  useEffect(() => {
+    document.title =
+      cartCount > 0
+        ? `(${cartCount}) Veloce — Оригинальные комплектующие`
+        : 'Veloce — Оригинальные комплектующие'
+  }, [cartCount])
+
   function updateFilter(name, value) {
     setFilters((prev) => ({ ...prev, [name]: value }))
   }
