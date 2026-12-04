@@ -14,48 +14,6 @@
   vertical-align: middle;
 }
 
-.choeur-cursor-follower {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transform: translate3d(-100px, -100px, 0);
-  transition: opacity 0.3s ease;
-}
-
-.cursor-ring {
-  width: 36px;
-  height: 36px;
-  border: 1.5px solid var(--color-ruby, #a40b40);
-  border-radius: 50%;
-  box-shadow: 0 0 12px rgba(164, 11, 64, 0.4);
-  transform: translate(-50%, -50%);
-}
-
-.cursor-text {
-  font-family: var(--font-sans, sans-serif);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #ffffff;
-  background: #141414;
-  padding: 3px 8px;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  transform: translateY(-50%);
-  white-space: nowrap;
-}
-
-@media (max-width: 900px) {
-  .choeur-cursor-follower {
-    display: none;
-  }
-}
-
 /* Product skeleton pulse */
 @keyframes velocePulse {
   0%,

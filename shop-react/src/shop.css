@@ -721,17 +721,17 @@ textarea:focus-visible {
 .choeur-hero-stage {
   /* Липкий полноэкранный герой: каталог наезжает на него «шторкой» при скролле */
   position: sticky;
-  top: 76px;                              /* высота липкой шапки */
+  top: var(--header-h, 76px);              /* точная высота липкой шапки через ResizeObserver */
   z-index: 0;
   width: 100vw;                           /* вырываемся из .container-xxl на всю ширину */
   margin-left: calc(50% - 50vw);
-  height: calc(100svh - 76px);
-  min-height: 620px;
+  height: calc(100svh - var(--header-h, 76px));
+  min-height: 540px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem 2.5rem;
+  padding: 1rem 2rem 2.75rem;
   overflow: hidden;
   /* Фон: фото ткани (static/img/hero-fabric.webp). Если файла нет — работает CSS-запасной вариант */
   background:
@@ -815,6 +815,10 @@ textarea:focus-visible {
   cursor: pointer;
   position: relative;
   padding: 0.75rem;
+  background: transparent;
+  border: none;
+  text-decoration: none;
+  color: inherit;
   transition: transform 0.7s var(--ease-out-expo);
 }
 
@@ -1477,9 +1481,9 @@ body { overflow-x: clip; }
 }
 
 @keyframes titleToBottom {
-  0%   { opacity: 0; transform: translateY(-36vh) scale(1.28); }
-  18%  { opacity: 1; transform: translateY(-36vh) scale(1.28); }
-  50%  { opacity: 1; transform: translateY(-36vh) scale(1.28); }
+  0%   { opacity: 0; transform: translateY(-26vh) scale(1.18); }
+  18%  { opacity: 1; transform: translateY(-26vh) scale(1.18); }
+  50%  { opacity: 1; transform: translateY(-26vh) scale(1.18); }
   100% { opacity: 1; transform: none; }
 }
 
@@ -1522,6 +1526,17 @@ body { overflow-x: clip; }
   text-transform: uppercase;
   color: var(--color-muted);
   animation: introFade 1s var(--ease-smooth) 4s backwards;
+}
+
+/* Повторный визит в рамках сессии — без повтора интро-анимации */
+.no-intro.choeur-hero-stage,
+.no-intro .choeur-monumental-title,
+.no-intro .gem-part-stage,
+.no-intro .stone-node-label,
+.no-intro .stone-node-sub,
+.no-intro .choeur-chapter-subtitle,
+.no-intro .hero-scroll-hint {
+  animation: none !important;
 }
 
 /* ---- Размер деталей ---- */

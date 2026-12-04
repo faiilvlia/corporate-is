@@ -2,7 +2,6 @@ import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useGarage } from '../context/GarageContext.js'
 import AddCarModal from './AddCarModal.jsx'
-import CursorFollower from './CursorFollower.jsx'
 import Footer from './Footer.jsx'
 import Header from './Header.jsx'
 import NavigationDrawer from './NavigationDrawer.jsx'
@@ -16,6 +15,31 @@ function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+
+  useEffect(() => {
+    const header = document.querySelector('.cartier-floating-header')
+    if (!header) return
+
+    function updateHeaderHeight() {
+      document.documentElement.style.setProperty(
+        '--header-h',
+        `${header.offsetHeight}px`,
+      )
+    }
+
+    updateHeaderHeight()
+    let observer = null
+    if (window.ResizeObserver) {
+      observer = new ResizeObserver(updateHeaderHeight)
+      observer.observe(header)
+    }
+    window.addEventListener('resize', updateHeaderHeight)
+
+    return () => {
+      if (observer) observer.disconnect()
+      window.removeEventListener('resize', updateHeaderHeight)
+    }
+  }, [])
 
   useEffect(() => {
     function handlePointerMove(e) {
@@ -34,7 +58,6 @@ function Layout() {
   return (
     <div className="veloce-exact-app">
       <div className="caustic-ambient-glow" id="causticAmbientGlow" aria-hidden="true" />
-      <CursorFollower label="ВЫБЕРИТЕ УЗЕЛ" />
 
       <NavigationDrawer
         isOpen={isMenuOpen}

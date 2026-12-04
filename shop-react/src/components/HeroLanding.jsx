@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import CursorFollower from './CursorFollower.jsx'
 
 const heroNodes = [
   {
@@ -8,6 +9,7 @@ const heroNodes = [
     label: 'ДВИГАТЕЛЬ И ВЫХЛОП',
     sub: 'Поршневая группа и ГРМ',
     auraClass: 'aura--emerald',
+    rgb: '20, 107, 66',
     imgSrc: '/img/hero/part-engine.webp',
     alt: 'Кристаллический поршень с шатуном',
     caption: 'ОТКРЫТЬ: ДВИГАТЕЛЬ И ВЫХЛОП',
@@ -18,6 +20,7 @@ const heroNodes = [
     label: 'ТОРМОЗНАЯ СИСТЕМА',
     sub: 'Диски, колодки и суппорты',
     auraClass: 'aura--ruby',
+    rgb: '164, 11, 64',
     imgSrc: '/img/hero/part-brake.webp',
     alt: 'Кристаллический тормозной диск',
     caption: 'ОТКРЫТЬ: ТОРМОЗНАЯ СИСТЕМА',
@@ -28,6 +31,7 @@ const heroNodes = [
     label: 'ПОДВЕСКА И РУЛЕВОЕ',
     sub: 'Амортизаторы, рычаги и тяги',
     auraClass: 'aura--sapphire',
+    rgb: '36, 75, 138',
     imgSrc: '/img/hero/part-suspension.webp',
     alt: 'Кристаллическая амортизаторная пружина',
     caption: 'ОТКРЫТЬ: ПОДВЕСКА И РУЛЕВОЕ',
@@ -38,6 +42,7 @@ const heroNodes = [
     label: 'ЭЛЕКТРИКА И СВЕТ',
     sub: 'Зажигание, датчики и оптика',
     auraClass: 'aura--topaz',
+    rgb: '212, 155, 39',
     imgSrc: '/img/hero/part-electrics.webp',
     alt: 'Кристаллическая свеча зажигания',
     caption: 'ОТКРЫТЬ: ЭЛЕКТРИКА И СВЕТ',
@@ -48,6 +53,7 @@ const heroNodes = [
     label: 'ФИЛЬТРЫ И МАСЛА',
     sub: 'Масляные, воздушные и ТО',
     auraClass: 'aura--diamond',
+    rgb: '91, 109, 130',
     imgSrc: '/img/hero/part-transmission.webp',
     alt: 'Шестерня трансмиссии с кристаллами',
     caption: 'ОТКРЫТЬ: ФИЛЬТРЫ И МАСЛА',
@@ -55,16 +61,83 @@ const heroNodes = [
 ]
 
 function HeroLanding() {
+  const stageRef = useRef(null)
   const [activeCaption, setActiveCaption] = useState('ОТКРЫТЬ КАТАЛОГ УЗЛОВ')
   const [activeNodeId, setActiveNodeId] = useState(null)
-  const navigate = useNavigate()
+  const [noIntro] = useState(
+    () => sessionStorage.getItem('veloceIntroSeen') === '1',
+  )
 
-  function handleNodeClick(categorySlug) {
-    navigate(`/category/${categorySlug}`)
+  useEffect(() => {
+    if (noIntro) return
+    const timer = setTimeout(() => {
+      sessionStorage.setItem('veloceIntroSeen', '1')
+    }, 4200)
+    return () => clearTimeout(timer)
+  }, [noIntro])
+
+  useEffect(() => {
+    const hero = stageRef.current
+    if (!hero) return
+
+    let ticking = false
+    function update() {
+      const p = Math.min(
+        Math.max(window.scrollY / (window.innerHeight * 0.85), 0),
+        1,
+      )
+      hero.style.setProperty('--p', p.toFixed(3))
+      ticking = false
+    }
+
+    function handleScroll() {
+      if (!ticking) {
+        requestAnimationFrame(update)
+        ticking = true
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    update()
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
+
+  function handleNodeEnter(node) {
+    setActiveCaption(node.caption)
+    setActiveNodeId(node.id)
+    const glow = document.getElementById('causticAmbientGlow')
+    if (glow) {
+      glow.style.setProperty('--glow-color', `rgba(${node.rgb}, 0.08)`)
+    }
+  }
+
+  function handleNodeLeave() {
+    setActiveCaption('ОТКРЫТЬ КАТАЛОГ УЗЛОВ')
+    setActiveNodeId(null)
+  }
+
+  function handleScrollHint(e) {
+    e.preventDefault()
+    const target = document.getElementById('catalog-anchor')
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   return (
-    <section className="choeur-hero-stage wc-ready">
+    <section
+      ref={stageRef}
+      className={`choeur-hero-stage wc-ready ${noIntro ? 'no-intro' : ''}`}
+    >
+      <CursorFollower
+        stageRef={stageRef}
+        hidden={activeNodeId !== null}
+        label="ВЫБЕРИТЕ УЗЕЛ"
+      />
+
       {/* SVG-фильтр «акварель»: рваный край цветного пятна при наведении */}
       <svg
         width="0"
@@ -116,19 +189,12 @@ function HeroLanding() {
       <div className="choeur-chapters-viewport">
         <div className="stones-chorus-showcase">
           {heroNodes.map((node) => (
-            <button
+            <Link
               key={node.id}
-              type="button"
+              to={`/category/${node.id}`}
               className={`stone-node-card ${activeNodeId === node.id ? 'active' : ''}`}
-              onMouseEnter={() => {
-                setActiveCaption(node.caption)
-                setActiveNodeId(node.id)
-              }}
-              onMouseLeave={() => {
-                setActiveCaption('ОТКРЫТЬ КАТАЛОГ УЗЛОВ')
-                setActiveNodeId(null)
-              }}
-              onClick={() => handleNodeClick(node.id)}
+              onMouseEnter={() => handleNodeEnter(node)}
+              onMouseLeave={handleNodeLeave}
             >
               <div className="gem-part-stage">
                 <div className={`stone-gouache-aura ${node.auraClass}`} />
@@ -143,14 +209,20 @@ function HeroLanding() {
               </div>
               <span className="stone-node-label">{node.label}</span>
               <span className="stone-node-sub">{node.sub}</span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
 
       {/* Монументальная русскоязычная типографика */}
       <div className="choeur-monumental-title">
-        <div className="choeur-discover-caption">{activeCaption}</div>
+        <div
+          className={`choeur-discover-caption ${
+            activeNodeId !== null ? 'is-visible' : ''
+          }`}
+        >
+          {activeCaption}
+        </div>
         <div className="line-top">
           <span className="word-italic">Инженерное</span>
           <span className="word-caps">СОВЕРШЕНСТВО</span>
@@ -161,6 +233,14 @@ function HeroLanding() {
         </div>
         <div className="choeur-chapter-subtitle">ГЛАВА I • ЭКСПОЗИЦИЯ УЗЛОВ</div>
       </div>
+
+      <a
+        href="#catalog-anchor"
+        className="hero-scroll-hint"
+        onClick={handleScrollHint}
+      >
+        ПРОКРУТИТЕ ВНИЗ ↓
+      </a>
     </section>
   )
 }
