@@ -14,6 +14,8 @@ import Footer from './components/Footer.jsx'
 import { fetchProducts } from './api.js'
 import { useFetch } from './hooks/useFetch.js'
 import { cartReducer } from './utils/cartReducer.js'
+import { loadCart, saveCart } from './utils/cartStorage.js'
+import { initialFiltersState, loadFilters, saveFilters } from './utils/filterStorage.js'
 import { formatPrice } from './utils/format.js'
 import './shop.css'
 import './App.css'
@@ -28,30 +30,27 @@ const initialGarageCars = [
   },
 ]
 
-const initialFiltersState = {
-  query: '',
-  category: '',
-  brand: '',
-  model: '',
-  year: '',
-  manufacturer: '',
-  onlyInStock: false,
-  sort: 'default',
-}
-
 function App() {
   const [knownProducts, setKnownProducts] = useState({})
   const [totalCatalogCount, setTotalCatalogCount] = useState(0)
-  const [cartItems, dispatch] = useReducer(cartReducer, [])
+  const [cartItems, dispatch] = useReducer(cartReducer, undefined, loadCart)
   const [currentView, setCurrentView] = useState('catalog') // 'catalog' | 'cart' | 'checkout'
-  const [filters, setFilters] = useState(initialFiltersState)
-  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [filters, setFilters] = useState(loadFilters)
+  const [debouncedQuery, setDebouncedQuery] = useState(() => filters.query.trim())
   const [garageCars, setGarageCars] = useState(initialGarageCars)
   const [selectedCar, setSelectedCar] = useState(initialGarageCars[0])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAddCarModalOpen, setIsAddCarModalOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [lastOrderSuccess, setLastOrderSuccess] = useState(null)
+
+  useEffect(() => {
+    saveCart(cartItems)
+  }, [cartItems])
+
+  useEffect(() => {
+    saveFilters(filters)
+  }, [filters])
 
   // Debounced server search (300ms)
   useEffect(() => {
