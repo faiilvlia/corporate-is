@@ -6,10 +6,12 @@ import AddCarModal from './components/AddCarModal.jsx'
 import HeroLanding from './components/HeroLanding.jsx'
 import SidebarFilters from './components/SidebarFilters.jsx'
 import ProductList from './components/ProductList.jsx'
+import ProductSkeleton from './components/ProductSkeleton.jsx'
 import CartPage from './components/CartPage.jsx'
 import CheckoutPage from './components/CheckoutPage.jsx'
 import Footer from './components/Footer.jsx'
-import { initialProducts } from './data/autopartsData.js'
+import { fetchProducts } from './api.js'
+import { useFetch } from './hooks/useFetch.js'
 import { cartReducer } from './utils/cartReducer.js'
 import { formatPrice } from './utils/format.js'
 import './shop.css'
@@ -37,15 +39,51 @@ const initialFiltersState = {
 }
 
 function App() {
-  const [catalog, setCatalog] = useState(initialProducts)
+  const [knownProducts, setKnownProducts] = useState({})
+  const [totalCatalogCount, setTotalCatalogCount] = useState(0)
   const [cartItems, dispatch] = useReducer(cartReducer, [])
   const [currentView, setCurrentView] = useState('catalog') // 'catalog' | 'cart' | 'checkout'
   const [filters, setFilters] = useState(initialFiltersState)
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [garageCars, setGarageCars] = useState(initialGarageCars)
   const [selectedCar, setSelectedCar] = useState(initialGarageCars[0])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAddCarModalOpen, setIsAddCarModalOpen] = useState(false)
   const [lastOrderSuccess, setLastOrderSuccess] = useState(null)
+
+  // Debounced server search (300ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(filters.query.trim())
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [filters.query])
+
+  const {
+    data: fetchedProducts,
+    error: loadError,
+    isLoading,
+    reload: retryLoad,
+  } = useFetch(
+    (signal) => fetchProducts({ search: debouncedQuery, signal }),
+    [debouncedQuery],
+  )
+
+  useEffect(() => {
+    if (!fetchedProducts) return
+    setKnownProducts((prev) => {
+      const next = { ...prev }
+      for (const product of fetchedProducts) {
+        next[product.id] = product
+      }
+      return next
+    })
+    if (debouncedQuery === '') {
+      setTotalCatalogCount(fetchedProducts.length)
+    }
+  }, [fetchedProducts, debouncedQuery])
+
+  const catalog = fetchedProducts ?? []
 
   // Caustic ambient glow tracking
   useEffect(() => {
@@ -62,16 +100,8 @@ function App() {
     return () => window.removeEventListener('pointermove', handlePointerMove)
   }, [])
 
-  // Filtering products
+  // Filtering products (текстовый поиск выполняется на сервере с debounce)
   const filteredProducts = catalog.filter((product) => {
-    const q = filters.query.trim().toLowerCase()
-    if (q) {
-      const matchTitle = product.title.toLowerCase().includes(q)
-      const matchSku = product.sku.toLowerCase().includes(q)
-      const matchMf = product.manufacturer.toLowerCase().includes(q)
-      if (!matchTitle && !matchSku && !matchMf) return false
-    }
-
     if (filters.category && product.category !== filters.category) {
       return false
     }
@@ -88,11 +118,6 @@ function App() {
       return false
     }
 
-    if (selectedCar && !filters.model && !product.compat.includes(selectedCar.carKey)) {
-      // If garage car is active and no explicit model is selected, highlight or filter
-      // (in Lab 3, active garage car filters parts to only compatible)
-    }
-
     return true
   })
 
@@ -105,11 +130,13 @@ function App() {
     return 0
   })
 
-  // Cart calculations
-  const cartLines = cartItems.map((item) => ({
-    ...item,
-    product: catalog.find((p) => p.id === item.productId),
-  }))
+  // Cart calculations (прячем позиции без загруженных данных товара)
+  const cartLines = cartItems
+    .map((item) => ({
+      ...item,
+      product: knownProducts[item.productId],
+    }))
+    .filter((line) => line.product !== undefined)
 
   const cartCount = cartLines.reduce(
     (sum, line) => sum + (typeof line.quantity === 'number' ? line.quantity : 0),
@@ -154,7 +181,7 @@ function App() {
   }
 
   function setQuantity(productId, quantity) {
-    const product = catalog.find((p) => p.id === productId)
+    const product = knownProducts[productId]
     dispatch({
       type: 'setQuantity',
       productId,
@@ -199,17 +226,21 @@ function App() {
     }
     console.log('Новый заказ Veloce:', order)
 
-    // Списание остатков
-    setCatalog((prev) =>
-      prev.map((product) => {
-        const item = cartLines.find((l) => l.productId === product.id)
-        if (item) {
+    // Локальное обновление остатков в кеше после оформления заказа
+    setKnownProducts((prev) => {
+      const next = { ...prev }
+      for (const item of cartLines) {
+        const current = next[item.productId]
+        if (current) {
           const qty = typeof item.quantity === 'number' ? item.quantity : 1
-          return { ...product, stock: Math.max(0, product.stock - qty) }
+          next[item.productId] = {
+            ...current,
+            stock: Math.max(0, current.stock - qty),
+          }
         }
-        return product
-      }),
-    )
+      }
+      return next
+    })
 
     dispatch({ type: 'clear' })
     setLastOrderSuccess(order)
@@ -347,7 +378,7 @@ function App() {
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
                   <div className="small font-sans-luxury text-muted">
                     НАЙДЕНО ДЕТАЛЕЙ: <strong>{sortedProducts.length}</strong> ИЗ{' '}
-                    {catalog.length}
+                    {totalCatalogCount || catalog.length}
                     {filters.category && (
                       <span className="badge bg-secondary ms-2">
                         {filters.category}
@@ -379,13 +410,31 @@ function App() {
                 </div>
 
                 {/* Сетка карточек товаров */}
-                <ProductList
-                  products={sortedProducts}
-                  cartItems={cartItems}
-                  onAdd={addToCart}
-                  onResetFilters={resetFilters}
-                  selectedCar={selectedCar}
-                />
+                {isLoading && <ProductSkeleton count={6} />}
+                {!isLoading && loadError && (
+                  <div className="load-error-box my-3">
+                    <h6 className="font-sans-luxury text-danger mb-2">
+                      НЕ УДАЛОСЬ ЗАГРУЗИТЬ КАТАЛОГ
+                    </h6>
+                    <p className="small text-muted mb-3">{loadError.message}</p>
+                    <button
+                      type="button"
+                      className="btn-cartier-dark btn-sm"
+                      onClick={retryLoad}
+                    >
+                      ПОВТОРИТЬ
+                    </button>
+                  </div>
+                )}
+                {!isLoading && !loadError && (
+                  <ProductList
+                    products={sortedProducts}
+                    cartItems={cartItems}
+                    onAdd={addToCart}
+                    onResetFilters={resetFilters}
+                    selectedCar={selectedCar}
+                  />
+                )}
               </div>
             </div>
           </div>
