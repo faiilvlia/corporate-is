@@ -40,7 +40,15 @@ function validate(form) {
   return errors
 }
 
-function CheckoutPage({ lines, total, onNavigate, onSubmitOrder, selectedCar }) {
+function CheckoutPage({
+  lines,
+  total,
+  isSubmitting,
+  submitError,
+  onNavigate,
+  onSubmitOrder,
+  selectedCar,
+}) {
   const [form, setForm] = useState(initialForm)
   const [submitted, setSubmitted] = useState(false)
 
@@ -268,6 +276,12 @@ function CheckoutPage({ lines, total, onNavigate, onSubmitOrder, selectedCar }) 
                   )}
                 </div>
 
+                {submitError && (
+                  <div className="alert alert-danger small mb-3" role="alert">
+                    Не удалось оформить заказ: {submitError}
+                  </div>
+                )}
+
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
                   <button
                     type="button"
@@ -280,9 +294,9 @@ function CheckoutPage({ lines, total, onNavigate, onSubmitOrder, selectedCar }) 
                   <button
                     className="btn-cartier-dark px-5"
                     type="submit"
-                    disabled={submitted && hasErrors}
+                    disabled={isSubmitting || (submitted && hasErrors)}
                   >
-                    ПОДТВЕРДИТЬ ЗАКАЗ
+                    {isSubmitting ? 'ОТПРАВКА…' : 'ПОДТВЕРДИТЬ ЗАКАЗ'}
                   </button>
                 </div>
               </form>

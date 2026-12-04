@@ -11,7 +11,7 @@ import ProductSkeleton from './components/ProductSkeleton.jsx'
 import CartPage from './components/CartPage.jsx'
 import CheckoutPage from './components/CheckoutPage.jsx'
 import Footer from './components/Footer.jsx'
-import { fetchProducts } from './api.js'
+import { createOrder, fetchProducts } from './api.js'
 import { useFetch } from './hooks/useFetch.js'
 import { cartReducer } from './utils/cartReducer.js'
 import { loadCart, saveCart } from './utils/cartStorage.js'
@@ -42,6 +42,8 @@ function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAddCarModalOpen, setIsAddCarModalOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState(null)
   const [lastOrderSuccess, setLastOrderSuccess] = useState(null)
 
   useEffect(() => {
@@ -216,41 +218,56 @@ function App() {
     }
   }
 
-  function handlePlaceOrder(orderData) {
-    const order = {
-      number: Date.now() % 100000,
-      customer: orderData,
-      items: cartLines.map((l) => ({
-        productId: l.productId,
-        title: l.product ? l.product.title : '',
-        sku: l.product ? l.product.sku : '',
-        price: l.product ? l.product.price : 0,
-        quantity: typeof l.quantity === 'number' ? l.quantity : 1,
-      })),
-      discount: orderData.discount || 0,
-      total: orderData.finalTotal || cartTotal,
-    }
-    console.log('Новый заказ Veloce:', order)
+  async function handlePlaceOrder(orderData) {
+    setIsSubmitting(true)
+    setSubmitError(null)
+    try {
+      // Задание 4: свежая проверка остатков перед отправкой заказа на сервер
+      const freshProducts = await fetchProducts()
+      const freshMap = Object.fromEntries(freshProducts.map((p) => [p.id, p]))
+      setKnownProducts((prev) => ({ ...prev, ...freshMap }))
 
-    // Локальное обновление остатков в кеше после оформления заказа
-    setKnownProducts((prev) => {
-      const next = { ...prev }
-      for (const item of cartLines) {
-        const current = next[item.productId]
-        if (current) {
-          const qty = typeof item.quantity === 'number' ? item.quantity : 1
-          next[item.productId] = {
-            ...current,
-            stock: Math.max(0, current.stock - qty),
-          }
+      const shortages = []
+      for (const line of cartLines) {
+        const qty = typeof line.quantity === 'number' ? line.quantity : 1
+        const actual = freshMap[line.productId]
+        const availableStock = actual ? actual.stock : 0
+        if (availableStock < qty) {
+          shortages.push(
+            `«${line.product.title}»: на складе ${availableStock} шт., в корзине ${qty} шт.`,
+          )
         }
       }
-      return next
-    })
 
-    dispatch({ type: 'clear' })
-    setLastOrderSuccess(order)
-    setCurrentView('catalog')
+      if (shortages.length > 0) {
+        setSubmitError(
+          `Недостаточно товара на складе: ${shortages.join('; ')}`,
+        )
+        return
+      }
+
+      const order = await createOrder({
+        customer: orderData,
+        items: cartLines.map((l) => ({
+          productId: l.productId,
+          title: l.product ? l.product.title : '',
+          sku: l.product ? l.product.sku : '',
+          price: l.product ? l.product.price : 0,
+          quantity: typeof l.quantity === 'number' ? l.quantity : 1,
+        })),
+        discount: orderData.discount || 0,
+        total: orderData.finalTotal ?? cartTotal,
+        createdAt: new Date().toISOString(),
+      })
+
+      dispatch({ type: 'clear' })
+      setLastOrderSuccess(order)
+      setCurrentView('catalog')
+    } catch (error) {
+      setSubmitError(error.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const showHero =
@@ -322,7 +339,7 @@ function App() {
               <i className="bi bi-check-circle-fill fs-5 text-success" />
               <div>
                 <strong>Спасибо, {lastOrderSuccess.customer.name}!</strong> Заказ №
-                {lastOrderSuccess.number} на сумму{' '}
+                {lastOrderSuccess.id ?? lastOrderSuccess.number} на сумму{' '}
                 <strong>{formatPrice(lastOrderSuccess.total)}</strong> успешно оформлен.
                 {lastOrderSuccess.discount > 0 &&
                   ` Скидка 10%: ${formatPrice(lastOrderSuccess.discount)}.`}
@@ -478,7 +495,12 @@ function App() {
           <CheckoutPage
             lines={cartLines}
             total={cartTotal}
-            onNavigate={setCurrentView}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
+            onNavigate={(view) => {
+              setSubmitError(null)
+              setCurrentView(view)
+            }}
             onSubmitOrder={handlePlaceOrder}
             selectedCar={selectedCar}
           />
