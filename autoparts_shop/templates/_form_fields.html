@@ -1,0 +1,28 @@
+{% load ui_extras %}
+<div class="cartier-form">
+  {% for error in form.non_field_errors %}
+    <div class="alert alert-danger small py-2 mb-3" role="alert">{{ error }}</div>
+  {% endfor %}
+
+  {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label label-caps" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field|render_field }}
+      {% if field.help_text %}
+        <div class="form-text text-muted small mt-1">{{ field.help_text|safe }}</div>
+      {% endif %}
+      {% if field.errors %}
+        <div class="invalid-feedback d-block small mt-1" id="{{ field.auto_id }}_error" role="alert">
+          {{ field.errors.0 }}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+  (function focusFirstInvalid() {
+    const el = document.querySelector('.cartier-form .is-invalid');
+    if (el) el.focus();
+  })();
+</script>

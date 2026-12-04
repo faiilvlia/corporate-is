@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.name }} (арт. {{ product.sku }}) — {{ block.super }}{% endblock %}
+
+{% block meta_description %}Купить {{ product.name }} (арт. {{ product.sku }}). {{ product.description|truncatewords:25 }}{% endblock %}
+
+{% block content %}
+{# Хлебные крошки #}
+<nav class="py-3 mb-2 border-bottom d-flex flex-wrap align-items-center gap-2" aria-label="Навигационная цепочка">
+  <a class="font-sans-luxury text-muted" style="font-size: 0.75rem;" href="{% url 'catalog:product_list' %}">КАТАЛОГ ЗАПЧАСТЕЙ</a>
+  <span class="text-muted small">/</span>
+  <a class="font-sans-luxury text-muted" style="font-size: 0.75rem;" href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
+  <span class="text-muted small">/</span>
+  <span class="font-sans-luxury text-dark" style="font-size: 0.75rem;">{{ product.name }}</span>
+</nav>
+
+<div class="card mb-5">
+  <div class="card-body p-4 p-lg-5">
+    <div class="row g-5 align-items-start">
+      {# Левая колонка: Фото детали #}
+      <div class="col-lg-5">
+        <div class="product-photo-stage text-center" id="productPhotoStage">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="badge-sku">АРТИКУЛ: {{ product.sku }}</span>
+            {% if product.oem_number %}
+              <span class="text-muted small font-sans-luxury">OEM: {{ product.oem_number }}</span>
+            {% endif %}
+          </div>
+
+          {% include "catalog/_product_image.html" with product=product lazy=False %}
+
+          <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center text-muted small text-uppercase">
+            <span>ОРИГИНАЛ И OEM</span>
+            <span>{{ product.manufacturer.name }} • {{ product.manufacturer.country }}</span>
+          </div>
+        </div>
+      </div>
+
+      {# Правая колонка: Паспорт изделия и покупка #}
+      <div class="col-lg-7">
+        <div class="font-sans-luxury text-muted mb-1">
+          {{ product.manufacturer.name }} ({{ product.manufacturer.country }})
+        </div>
+
+        <h1 class="font-serif-luxury display-6 mb-3">{{ product.name }}</h1>
+
+        {# Рейтинг #}
+        <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+          {% if product.avg_rating %}
+            <span class="rating-badge fs-6">
+              <span class="rating-star-gold">★</span> {{ product.avg_rating|floatformat:1 }} / 5.0
+            </span>
+            <span class="text-muted small">({{ product.reviews_count }} верифицированных отзывов)</span>
+          {% else %}
+            <span class="font-sans-luxury text-muted" style="font-size: 0.75rem;">ОЦЕНОК ПОКА НЕТ</span>
+          {% endif %}
+        </div>
+
+        {# Баннер совместимости с гаражом #}
+        {% if my_garage_cars %}
+          {% if is_compatible_with_garage %}
+            <div class="alert alert-success d-flex align-items-center gap-3 py-3 px-4 mb-4">
+              <i class="bi bi-shield-check fs-4" style="color: var(--color-emerald);"></i>
+              <div>
+                <div class="font-sans-luxury mb-1" style="color: var(--color-emerald);">Подходит к вашему авто</div>
+                <div class="small text-muted">Подходит по данным каталога для вашего авто из гаража.</div>
+              </div>
+            </div>
+          {% else %}
+            <div class="alert alert-warning d-flex align-items-center gap-3 py-3 px-4 mb-4">
+              <i class="bi bi-exclamation-triangle fs-4" style="color: var(--color-warning);"></i>
+              <div>
+                <div class="font-sans-luxury mb-1">Не подходит ни к одному авто из гаража</div>
+                <div class="small text-muted">В вашем гараже нет авто, совместимого с этой запчастью. Проверьте спецификацию ниже.</div>
+              </div>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        {# Блок цены и добавления в корзину #}
+        <div class="p-4 mb-4 border" style="background: var(--color-alabaster);">
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-3">
+            <div class="price display-6">{{ product.price|floatformat:"-2g" }} ₽</div>
+            {% if product.in_stock %}
+              <div class="stock-indicator stock-indicator--in">
+                ● В НАЛИЧИИ: <strong>{{ product.stock }} ШТ.</strong>
+              </div>
+            {% else %}
+              <div class="stock-indicator stock-indicator--out">
+                ○ ТОВАРА НЕТ В НАЛИЧИИ
+              </div>
+            {% endif %}
+          </div>
+
+          {% if product.in_stock %}
+            <form class="d-flex flex-wrap gap-2" style="max-width: 380px;" method="post" action="{% url 'cart:add' product.pk %}" data-cart-add>
+              {% csrf_token %}
+              <input class="form-control" style="width: 90px;" type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" aria-label="Количество">
+              <button class="btn-cartier-dark flex-grow-1" type="submit">
+                <i class="bi bi-bag-plus"></i><span>ДОБАВИТЬ В КОРЗИНУ</span>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        {# Таблица характеристик #}
+        <div class="mb-4">
+          <h6 class="font-sans-luxury mb-3">ХАРАКТЕРИСТИКИ</h6>
+          <table class="table table-sm spec-table mb-0">
+            <tbody>
+              <tr>
+                <th scope="row" class="text-muted">Артикул</th>
+                <td>{{ product.sku }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted">Производитель</th>
+                <td>{{ product.manufacturer.name }} ({{ product.manufacturer.country }})</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted">Категория</th>
+                <td>{{ product.category.name }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted">OEM номер</th>
+                <td>{{ product.oem_number|default:"—" }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted">Наличие</th>
+                <td>{% if product.in_stock %}{{ product.stock }} шт.{% else %}Под заказ{% endif %}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {# Описание #}
+        {% if product.description %}
+          <div class="mb-4">
+            <h6 class="font-sans-luxury mb-2">ОПИСАНИЕ</h6>
+            <p class="text-secondary small mb-0" style="line-height: 1.8;">{{ product.description|linebreaksbr }}</p>
+          </div>
+        {% endif %}
+
+        {# Аккордеон с доставкой и гарантией #}
+        <div class="accordion mb-4" id="shopInfo">
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="headingDelivery">
+              <button class="accordion-button collapsed font-sans-luxury" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDelivery" aria-expanded="false" aria-controls="collapseDelivery">
+                ДОСТАВКА И ОПЛАТА
+              </button>
+            </h2>
+            <div id="collapseDelivery" class="accordion-collapse collapse" aria-labelledby="headingDelivery" data-bs-parent="#shopInfo">
+              <div class="accordion-body small text-muted">
+                Курьерская доставка по городу от 1 дня, бесплатный самовывоз из пунктов выдачи, а также отправка СДЭК и ТК по всей России. Оплата банковской картой онлайн, безналичным расчетом для юридических лиц или при получении заказа.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="headingWarranty">
+              <button class="accordion-button collapsed font-sans-luxury" type="button" data-bs-toggle="collapse" data-bs-target="#collapseWarranty" aria-expanded="false" aria-controls="collapseWarranty">
+                ГАРАНТИЯ И ВОЗВРАТ
+              </button>
+            </h2>
+            <div id="collapseWarranty" class="accordion-collapse collapse" aria-labelledby="headingWarranty" data-bs-parent="#shopInfo">
+              <div class="accordion-body small text-muted">
+                Официальная гарантия производителя 12 месяцев со дня покупки. Простой возврат и обмен запчастей надлежащего качества в течение 14 дней при сохранении товарного вида и фабричной упаковки.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Список совместимости #}
+        <div>
+          <h6 class="font-sans-luxury mb-2">СОВМЕСТИМЫЕ МОДЕЛИ АВТОМОБИЛЕЙ</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for cm in product.compatible_models.all %}
+              <span class="badge-sku">
+                {{ cm.brand.name }} {{ cm.name }} ({{ cm.year_from }}–{{ cm.year_to }})
+              </span>
+            {% empty %}
+              <span class="text-muted small fst-italic">Универсальная запчасть или спецификация уточняется.</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Блок Отзывов и Рейтинга #}
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-chat-square-quote me-2"></i> ОТЗЫВЫ ПОКУПАТЕЛЕЙ ({{ reviews.count }})</span>
+    {% if product.avg_rating %}
+      <span class="badge-sku">СРЕДНЯЯ ОЦЕНКА: ★ {{ product.avg_rating|floatformat:1 }} / 5</span>
+    {% endif %}
+  </div>
+
+  <div class="card-body p-4 p-lg-5">
+    <div class="row g-5">
+      {# Список отзывов #}
+      <div class="col-lg-7">
+        {% for r in reviews %}
+          <div class="border-bottom pb-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sans-luxury">{{ r.author.username }}</span>
+              <small class="text-muted font-sans-luxury" style="font-size: 0.75rem;">{{ r.created_at|date:"d.m.Y" }}</small>
+            </div>
+            <div class="mb-2 small">
+              <span class="rating-star-gold">
+                {% for star in "12345" %}
+                  {% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}
+                {% endfor %}
+              </span>
+              <span class="font-sans-luxury ms-2" style="font-size: 0.75rem;">{{ r.rating }} / 5</span>
+            </div>
+            <p class="mb-0 text-secondary small" style="line-height: 1.75;">{{ r.text|linebreaksbr }}</p>
+          </div>
+        {% empty %}
+          <div class="py-4 text-center border" style="background: var(--color-alabaster);">
+            <div class="font-serif-luxury h4 mb-1">Отзывов пока нет</div>
+            <p class="text-muted small mb-0">Станьте первым покупателем, поделившимся впечатлениями об этой запчасти.</p>
+          </div>
+        {% endfor %}
+      </div>
+
+      {# Форма добавления отзыва #}
+      <div class="col-lg-5">
+        <div class="p-4 border" style="background: var(--color-alabaster);">
+          <h6 class="font-sans-luxury mb-3">ОСТАВИТЬ ОТЗЫВ О ЗАПЧАСТИ</h6>
+          {% if user.is_authenticated %}
+            {% if has_reviewed %}
+              <div class="alert small mb-0">
+                <i class="bi bi-check2-circle me-1"></i> Вы уже оставили свой отзыв на эту автозапчасть.
+              </div>
+            {% elif can_review %}
+              <form method="post" action="{% url 'reviews:add' product.pk %}" class="cartier-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                  <label class="form-label">Ваша оценка:</label>
+                  <select name="rating" class="form-select form-select-sm" required>
+                    <option value="5">★★★★★ (5 — Отлично)</option>
+                    <option value="4">★★★★☆ (4 — Хорошо)</option>
+                    <option value="3">★★★☆☆ (3 — Удовлетворительно)</option>
+                    <option value="2">★★☆☆☆ (2 — Плохо)</option>
+                    <option value="1">★☆☆☆☆ (1 — Неприемлемо)</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Текст отзыва:</label>
+                  <textarea name="text" rows="4" class="form-control form-control-sm"
+                            placeholder="Опишите опыт установки и эксплуатации детали..." required></textarea>
+                </div>
+                <button class="btn-cartier-dark btn-sm w-100" type="submit">ОТПРАВИТЬ НА МОДЕРАЦИЮ</button>
+                <small class="text-muted d-block mt-2 text-center" style="font-size: 0.75rem;">
+                  Отзыв будет опубликован после проверки модератором.
+                </small>
+              </form>
+            {% else %}
+              <div class="alert small mb-0 text-muted">
+                <i class="bi bi-lock me-1"></i> Отзыв можно оставить после получения этого товара в выполненном заказе.
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="small text-muted mb-3">Войдите в личный кабинет, чтобы оставить отзыв о приобретённом товаре.</p>
+            <a href="{% url 'login' %}?next={{ request.path }}" class="btn-cartier-dark btn-sm w-100">ВОЙТИ В КАБИНЕТ</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

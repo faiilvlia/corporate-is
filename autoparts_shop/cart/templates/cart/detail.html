@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Корзина покупателя — {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="pt-4 mb-4 border-bottom pb-3 d-flex justify-content-between align-items-end">
+  <div>
+    <div class="font-sans-luxury text-muted mb-1" style="font-size: 0.75rem;">ВАША КОРЗИНА</div>
+    <h1 class="font-serif-luxury display-6 mb-0">Корзина покупателя</h1>
+  </div>
+  <a class="font-sans-luxury text-muted" style="font-size: 0.75rem;" href="{% url 'catalog:product_list' %}">← ВЕРНУТЬСЯ В КАТАЛОГ</a>
+</div>
+
+{# Предупреждение о несовместимости с гаражом #}
+{% if incompatible_parts %}
+  <div class="alert alert-warning d-flex align-items-start gap-3 p-4 mb-4">
+    <i class="bi bi-exclamation-triangle fs-4" style="color: var(--color-warning);"></i>
+    <div>
+      <h6 class="font-sans-luxury mb-2">ПРОВЕРЬТЕ СОВМЕСТИМОСТЬ</h6>
+      <p class="mb-2 small text-muted">
+        Следующие позиции в вашей корзине <strong>не совместимы ни с одним автомобилем из вашего гаража</strong>:
+      </p>
+      <ul class="mb-2 ps-3 small">
+        {% for p in incompatible_parts %}
+          <li><strong>{{ p.name }}</strong> <span class="badge-sku ms-1">{{ p.sku }}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="mb-0 small text-muted">Пожалуйста, убедитесь, что вы заказываете подходящую автозапчасть перед подтверждением заказа.</p>
+    </div>
+  </div>
+{% endif %}
+
+{% if lines %}
+  <div class="row g-4 mb-5">
+    {# Список позиций в корзине #}
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-body p-0">
+          {% for line in lines %}
+            <div class="cart-line p-3 p-md-4 {% if not forloop.last %}border-bottom{% endif %}">
+              <div class="row g-3 align-items-center">
+                {# Превью товара #}
+                <div class="col-3 col-sm-2">
+                  <div class="cart-line-thumb">
+                    {% include "catalog/_product_image.html" with product=line.product lazy=True %}
+                  </div>
+                </div>
+
+                {# Название, артикул и характеристики #}
+                <div class="col-9 col-sm-4">
+                  <a class="font-serif-luxury fs-6 text-dark text-decoration-none d-block mb-1" href="{{ line.product.get_absolute_url }}">
+                    {{ line.product.name }}
+                  </a>
+                  <div class="text-muted small mb-1">
+                    {{ line.product.category.name }} • {{ line.product.manufacturer.name }}
+                  </div>
+                  <span class="badge-sku">АРТ: {{ line.product.sku }}</span>
+                </div>
+
+                {# Степпер количества #}
+                <div class="col-6 col-sm-3">
+                  <form class="qty-stepper d-inline-flex align-items-center" method="post" action="{% url 'cart:add' line.product.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="replace" value="True">
+                    <button type="button" class="btn btn-outline-secondary btn-sm qty-btn" data-step="-1" aria-label="Уменьшить количество">−</button>
+                    <input class="form-control form-control-sm qty-input text-center mx-1" type="number" name="quantity"
+                           value="{{ line.quantity }}" min="1" max="{{ line.product.stock }}" aria-label="Количество {{ line.product.name }}">
+                    <button type="button" class="btn btn-outline-secondary btn-sm qty-btn" data-step="+1" aria-label="Увеличить количество">+</button>
+                    <button type="submit" class="visually-hidden">Обновить</button>
+                  </form>
+                  <div class="text-muted small mt-1 font-sans-luxury" style="font-size: 0.75rem;">
+                    {{ line.product.price|floatformat:"-2g" }} ₽ / шт.
+                  </div>
+                </div>
+
+                {# Сумма и удаление #}
+                <div class="col-6 col-sm-3 text-end d-flex justify-content-end align-items-center gap-3">
+                  <div class="font-serif-luxury fs-5 text-nowrap fw-semibold">
+                    {{ line.total|floatformat:"-2g" }} ₽
+                  </div>
+                  <form method="post" action="{% url 'cart:remove' line.product.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-link text-muted p-1" type="submit" title="Удалить позицию" aria-label="Удалить {{ line.product.name }} из корзины">
+                      <i class="bi bi-trash3 fs-6"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <a class="btn-cartier btn-sm" href="{% url 'catalog:product_list' %}">
+          ← ВЕРНУТЬСЯ В КАТАЛОГ
+        </a>
+      </div>
+    </div>
+
+    {# Блок Итого к оплате #}
+    <div class="col-lg-4">
+      <div class="card p-4 position-sticky" style="top: calc(var(--header-h, 76px) + 20px);">
+        <h5 class="font-sans-luxury mb-3 fs-6">ИТОГО К ОПЛАТЕ</h5>
+        <div class="d-flex justify-content-between mb-2 small text-muted">
+          <span>Позиций в заказе:</span>
+          <span>{{ lines|length }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-3 small text-muted">
+          <span>Доставка:</span>
+          <span>Рассчитывается далее</span>
+        </div>
+        <div class="border-top pt-3 mb-4 d-flex justify-content-between align-items-baseline">
+          <span class="font-sans-luxury text-dark">СУММА:</span>
+          <span class="font-serif-luxury fs-3 text-dark fw-bold">{{ total|floatformat:"-2g" }} ₽</span>
+        </div>
+        <a class="btn-cartier-dark w-100 text-center py-3 mb-3" href="{% url 'orders:checkout' %}">
+          ПЕРЕЙТИ К ОФОРМЛЕНИЮ →
+        </a>
+        <div class="small text-muted text-center" style="font-size: 0.75rem; line-height: 1.6;">
+          <i class="bi bi-shield-check text-success me-1"></i> Гарантия 12 месяцев на все детали. Возврат без проблем в течение 14 дней.
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card py-5 text-center">
+    <div class="card-body py-4">
+      <div class="font-serif-luxury display-6 mb-2">Ваша корзина пуста</div>
+      <p class="text-muted small mb-4">Перейдите в каталог запчастей, чтобы подобрать комплектующие для вашего автомобиля.</p>
+      <a class="btn-cartier-dark" href="{% url 'catalog:product_list' %}">ПЕРЕЙТИ В КАТАЛОГ</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Степпер количества с автоотправкой формы
+  document.querySelectorAll('.qty-stepper').forEach(stepper => {
+    const input = stepper.querySelector('.qty-input');
+    const form = stepper;
+    if (!input) return;
+
+    stepper.querySelectorAll('.qty-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const step = parseInt(btn.getAttribute('data-step'), 10) || 0;
+        const current = parseInt(input.value, 10) || 1;
+        const min = parseInt(input.min, 10) || 1;
+        const max = parseInt(input.max, 10) || 999;
+        const nextVal = Math.min(Math.max(current + step, min), max);
+        if (nextVal !== current) {
+          input.value = nextVal;
+          form.submit();
+        }
+      });
+    });
+
+    input.addEventListener('change', () => {
+      form.submit();
+    });
+  });
+</script>
+{% endblock %}

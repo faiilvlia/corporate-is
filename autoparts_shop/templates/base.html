@@ -1,0 +1,496 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block meta_description %}Интернет-магазин автозапчастей «Veloce»: оригинальные детали и качественные аналоги с гарантией, подбор по авто и быстрая доставка.{% endblock %}">
+  <title>{% block title %}Veloce — Оригинальные комплектующие{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+
+  {# Google Fonts #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  {# CSS Libraries #}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+
+  <script>
+    if (sessionStorage.getItem('introSeen')) {
+      document.documentElement.classList.add('no-intro');
+    } else {
+      sessionStorage.setItem('introSeen', '1');
+    }
+  </script>
+</head>
+<body>
+
+  {# Оптимизированное фоновое градиентное свечение #}
+  <div class="caustic-ambient-glow" id="causticAmbientGlow" aria-hidden="true"></div>
+
+  {# Выдвижное левое меню #}
+  <div class="app-menu-backdrop" id="appMenuBackdrop" onclick="toggleCartierMenu(false)"></div>
+  <aside class="app-menu-drawer" id="appMenuDrawer" role="dialog" aria-modal="true" aria-label="Меню навигации">
+    <div>
+      <button type="button" class="app-menu-close-btn" id="appMenuCloseBtn" onclick="toggleCartierMenu(false)" aria-label="Закрыть меню">
+        <span>✕</span> <span>ЗАКРЫТЬ</span>
+      </button>
+    </div>
+
+    <div class="app-menu-title">
+      <div class="t-top"><span class="fst-italic fw-light">Авто</span> <span class="text-uppercase">ЗАПЧАСТИ</span></div>
+      <div class="t-bottom"><span class="fst-italic fw-light">Магазин</span> <span class="text-uppercase">Veloce</span></div>
+    </div>
+
+    <div class="app-menu-chapter-heading">КАТЕГОРИИ</div>
+
+    {# Все автозапчасти #}
+    <div class="app-menu-item">
+      <div class="menu-gem-part">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="20,4 36,14 30,36 10,36 4,14" fill="url(#gemGradDiamond)" stroke="#5b6d82" stroke-width="1.2"/>
+          <polygon points="20,4 12,14 20,28 28,14" fill="#ffffff" fill-opacity="0.4"/>
+          <defs>
+            <radialGradient id="gemGradDiamond" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#a4b8cc"/><stop offset="60%" stop-color="#5b6d82"/><stop offset="100%" stop-color="#2d3742"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <a href="{% url 'catalog:product_list' %}" class="app-menu-item-title">ВСЕ АВТОЗАПЧАСТИ</a>
+        <span class="app-menu-item-sub">ПОЛНЫЙ КАТАЛОГ КОМПЛЕКТУЮЩИХ</span>
+      </div>
+    </div>
+
+    {% for cat in nav_categories %}
+      <div class="app-menu-item">
+        <div class="menu-gem-part">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            {% if forloop.counter0|divisibleby:4 %}
+              <rect x="12" y="8" width="16" height="24" rx="3" fill="url(#gemGradEm)" stroke="#146b42" stroke-width="1.2"/>
+              <line x1="12" y1="16" x2="28" y2="16" stroke="#fff" stroke-opacity="0.5"/>
+            {% elif forloop.counter0|divisibleby:3 %}
+              <circle cx="20" cy="20" r="14" fill="url(#gemGradSap)" stroke="#244b8a" stroke-width="1.2"/>
+              <circle cx="20" cy="20" r="6" fill="#fff" fill-opacity="0.6"/>
+            {% elif forloop.counter0|divisibleby:2 %}
+              <path d="M16 6h8v28h-8z" fill="url(#gemGradTop)" stroke="#d49b27" stroke-width="1.2"/>
+              <path d="M13 12h14v4H13z" fill="#fff" fill-opacity="0.5"/>
+            {% else %}
+              <circle cx="20" cy="20" r="15" fill="url(#gemGradRub)" stroke="#a40b40" stroke-width="1.2"/>
+              <circle cx="20" cy="20" r="8" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2"/>
+            {% endif %}
+            <defs>
+              <radialGradient id="gemGradEm" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#4ae092"/><stop offset="60%" stop-color="#146b42"/><stop offset="100%" stop-color="#07331e"/></radialGradient>
+              <radialGradient id="gemGradSap" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#6ba4f5"/><stop offset="60%" stop-color="#244b8a"/><stop offset="100%" stop-color="#0c1d3d"/></radialGradient>
+              <radialGradient id="gemGradTop" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#fce288"/><stop offset="60%" stop-color="#d49b27"/><stop offset="100%" stop-color="#614309"/></radialGradient>
+              <radialGradient id="gemGradRub" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#f5427d"/><stop offset="60%" stop-color="#a40b40"/><stop offset="100%" stop-color="#4a0219"/></radialGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <a href="{{ cat.get_absolute_url }}" class="app-menu-item-title">{{ cat.name }}</a>
+          <span class="app-menu-item-sub">{{ cat.description|truncatechars:40|default:"ОРИГИНАЛ И OEM" }}</span>
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="app-menu-chapter-heading">АККАУНТ</div>
+
+    {% if user.is_authenticated %}
+      <div class="p-3">
+        <div class="font-sans-luxury text-muted mb-2 small">ВЫ ВОШЛИ КАК: <strong>{{ user.username }}</strong></div>
+        <a href="{% url 'orders:list' %}" class="app-menu-item-title d-block mb-3"><i class="bi bi-box-seam me-2"></i>МОИ ЗАКАЗЫ</a>
+        {% if user.is_staff %}
+          <a href="{% url 'admin:index' %}" class="app-menu-item-title d-block mb-3 text-danger"><i class="bi bi-speedometer2 me-2"></i>ПАНЕЛЬ МЕНЕДЖЕРА</a>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-cartier btn-sm w-100">ВЫЙТИ ИЗ КАБИНЕТА</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="p-3">
+        <p class="small text-muted mb-3">Войдите в личный кабинет для управления заказами и историей покупок.</p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'login' %}" class="btn-cartier-dark btn-sm flex-fill text-center">ВОЙТИ</a>
+          <a href="{% url 'signup' %}" class="btn-cartier btn-sm flex-fill text-center">РЕГИСТРАЦИЯ</a>
+        </div>
+      </div>
+    {% endif %}
+  </aside>
+
+  {# Верхняя шапка #}
+  <header class="cartier-floating-header">
+    <div class="cartier-header-inner">
+      {# Левая часть: кнопка меню + десктопный поиск #}
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="menu-trigger-btn" id="menuTriggerBtn" onclick="toggleCartierMenu(true)" aria-label="Меню навигации" aria-expanded="false" aria-controls="appMenuDrawer">
+          <span class="menu-trigger-bars" aria-hidden="true"><span></span><span></span></span>
+          <span class="menu-trigger-label d-none d-sm-inline">МЕНЮ</span>
+        </button>
+
+        {# Постоянный десктопный поиск в шапке #}
+        <form method="get" action="{% url 'catalog:product_list' %}" class="header-search d-none d-lg-flex" role="search">
+          <i class="bi bi-search header-search-icon" aria-hidden="true"></i>
+          <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="header-search-input" placeholder="Поиск по названию, артикулу или OEM..." aria-label="Поиск по каталогу">
+        </form>
+
+        {# Мобильная кнопка вызова поиска #}
+        <button type="button" class="utility-link d-lg-none" data-bs-toggle="collapse" data-bs-target="#cartierSearchCollapse" aria-expanded="false" aria-controls="cartierSearchCollapse" aria-label="Открыть поиск">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+
+      {# Центр: Логотип бренда #}
+      <a href="{% url 'catalog:product_list' %}" class="cartier-brand-center text-decoration-none">
+        <span class="cartier-main-logo">Veloce</span>
+        <span class="cartier-sub-logo">ОРИГИНАЛЬНЫЕ КОМПЛЕКТУЮЩИЕ</span>
+      </a>
+
+      {# Правая часть: Гараж, Корзина, Профиль #}
+      <div class="cartier-header-utilities">
+        {# Выпадающий список гаража #}
+        <div class="dropdown">
+          <a class="utility-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Мой гараж">
+            <i class="bi bi-car-front"></i>
+            <span class="d-none d-md-inline">
+              {% if selected_garage_car %}{{ selected_garage_car }}{% else %}ГАРАЖ{% if my_garage_cars %} ({{ my_garage_cars|length }}){% endif %}{% endif %}
+            </span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end p-3 border shadow-sm" style="min-width: 300px;">
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+              <span class="font-sans-luxury text-muted" style="font-size: 0.75rem;">МОЙ ГАРАЖ</span>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none font-sans-luxury text-dark" data-bs-toggle="modal" data-bs-target="#addCarModal" style="font-size: 0.75rem;">
+                + ДОБАВИТЬ
+              </button>
+            </div>
+            {% if my_garage_cars %}
+              <ul class="list-unstyled mb-2">
+                {% for car in my_garage_cars %}
+                  <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <form method="post" action="{% url 'catalog:garage_select' car.id %}" class="d-inline flex-grow-1 me-2">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-link p-0 text-decoration-none text-start small {% if selected_garage_car.id == car.id %}fw-bold text-dark{% else %}text-secondary{% endif %}">
+                        {% if selected_garage_car.id == car.id %}✓ {% endif %}{{ car }}
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'catalog:garage_remove' car.id %}" class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-link text-muted p-0" title="Удалить из гаража" aria-label="Удалить {{ car }} из гаража">✕</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-3">Сохраните свой автомобиль, чтобы видеть совместимые запчасти.</p>
+              <button type="button" class="btn-cartier btn-sm w-100" data-bs-toggle="modal" data-bs-target="#addCarModal">
+                + ДОБАВИТЬ АВТОМОБИЛЬ
+              </button>
+            {% endif %}
+          </div>
+        </div>
+
+        {# Корзина #}
+        <a href="{% url 'cart:detail' %}" class="utility-link" title="Корзина" id="headerCartLink">
+          <i class="bi bi-bag"></i>
+          <span class="d-none d-md-inline">КОРЗИНА</span>
+          <span class="cart-counter-dot {% if not cart_count %}d-none{% endif %}" id="cartCount">{{ cart_count|default:0 }}</span>
+        </a>
+
+        {# Профиль пользователя #}
+        {% if user.is_authenticated %}
+          <div class="dropdown">
+            <a class="utility-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Личный кабинет">
+              <i class="bi bi-person"></i>
+              <span class="d-none d-xl-inline">{{ user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2 border shadow-sm">
+              <li><a class="dropdown-item small font-sans-luxury py-2" href="{% url 'orders:list' %}">МОИ ЗАКАЗЫ</a></li>
+              {% if user.is_staff %}
+                <li><a class="dropdown-item small font-sans-luxury py-2 text-danger" href="{% url 'admin:index' %}">ПАНЕЛЬ МЕНЕДЖЕРА</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button class="dropdown-item small font-sans-luxury py-2 text-muted" type="submit">ВЫЙТИ</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'login' %}" class="utility-link d-none d-sm-inline-flex">ВОЙТИ</a>
+          <a href="{% url 'signup' %}" class="utility-link d-none d-lg-inline-flex">РЕГИСТРАЦИЯ</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Мобильная выпадающая строка поиска #}
+    <div class="collapse d-lg-none {% if request.GET.q %}show{% endif %}" id="cartierSearchCollapse">
+      <div class="cartier-search-drawer">
+        <form method="get" action="{% url 'catalog:product_list' %}" role="search">
+          <div class="cartier-search-input-group">
+            <input type="search" id="mobileSearchInput" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Поиск по названию, артикулу или OEM..." aria-label="Поиск по каталогу">
+            <button class="btn-cartier-dark btn-sm" type="submit">НАЙТИ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  {# Основной контент #}
+  <main class="container-xxl px-3 px-md-5 mb-5">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mt-4" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+      </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {# Модальное окно добавления авто в гараж #}
+  <div class="modal fade" id="addCarModal" tabindex="-1" aria-labelledby="addCarModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border">
+        <div class="modal-header">
+          <h5 class="modal-title font-sans-luxury fs-6" id="addCarModalLabel">ДОБАВИТЬ АВТОМОБИЛЬ В ГАРАЖ</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <form method="post" action="{% url 'catalog:garage_add' %}" id="garageAddModalForm">
+          {% csrf_token %}
+          <div class="modal-body p-4">
+            <div class="mb-3">
+              <label for="modalBrandSelect" class="form-label label-caps">Марка автомобиля</label>
+              <select id="modalBrandSelect" class="form-select form-select-sm" required>
+                <option value="">-- Выберите марку --</option>
+                {% for b in garage_brands %}
+                  <option value="{{ b.id }}">{{ b.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="modalModelSelect" class="form-label label-caps">Модель</label>
+              <select id="modalModelSelect" name="car_model" class="form-select form-select-sm" required>
+                <option value="">-- Сначала выберите марку --</option>
+                {% for b in garage_brands %}
+                  {% for m in b.models.all %}
+                    <option value="{{ m.id }}" data-brand="{{ b.id }}">{{ m.name }} ({{ m.year_from }}–{{ m.year_to }})</option>
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="modalYearInput" class="form-label label-caps">Год выпуска</label>
+              <input type="number" id="modalYearInput" name="year" class="form-control form-control-sm" placeholder="2018" min="1980" max="2026" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-cartier btn-sm" data-bs-dismiss="modal">ОТМЕНА</button>
+            <button type="submit" class="btn-cartier-dark btn-sm">СОХРАНИТЬ В ГАРАЖ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# Toast уведомления #}
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastBox" style="z-index: 1085;">
+    <div id="cartToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="cartToastBody">
+          Товар добавлен в корзину
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+      </div>
+    </div>
+  </div>
+
+  {# Футер #}
+  <footer class="footer">
+    <div class="container-xxl px-3 px-md-5">
+      <div class="row gy-4">
+        <div class="col-md-5">
+          <div class="cartier-main-logo text-white mb-2" style="font-size: 1.35rem;">Veloce</div>
+          <div class="font-sans-luxury text-white-50 mb-3" style="font-size: 0.75rem;">ОРИГИНАЛЬНЫЕ КОМПЛЕКТУЮЩИЕ</div>
+          <p class="small text-white-50 mb-0" style="max-width: 380px; line-height: 1.7;">
+            Интернет-магазин оригинальных автозапчастей и качественных аналогов. Точный подбор по автомобилю, гарантия 12 месяцев и быстрая доставка.
+          </p>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="font-sans-luxury text-white mb-3" style="font-size: 0.75rem; letter-spacing: 0.12em;">ПОКУПАТЕЛЯМ</div>
+          <ul class="list-unstyled small mb-0">
+            <li class="mb-2"><a href="{% url 'catalog:product_list' %}" class="text-white-50 text-decoration-none">Каталог запчастей</a></li>
+            <li class="mb-2"><a href="#" data-bs-toggle="modal" data-bs-target="#addCarModal" class="text-white-50 text-decoration-none">Мой гараж</a></li>
+            <li class="mb-2"><a href="{% url 'cart:detail' %}" class="text-white-50 text-decoration-none">Корзина</a></li>
+            <li class="mb-2"><a href="{% url 'orders:list' %}" class="text-white-50 text-decoration-none">Мои заказы</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-md-4">
+          <div class="font-sans-luxury text-white mb-3" style="font-size: 0.75rem; letter-spacing: 0.12em;">КОНТАКТЫ</div>
+          <div class="small text-white-50">
+            <div class="mb-1 text-white"><i class="bi bi-telephone me-2"></i> +7 (495) 000-11-22</div>
+            <div class="mb-2"><i class="bi bi-envelope me-2"></i> info@veloce-parts.ru</div>
+            <div class="text-white-50"><i class="bi bi-clock me-2"></i> Ежедневно: 09:00 — 21:00</div>
+          </div>
+          {% if DEMO_MODE %}
+            <div class="mt-3 pt-2 border-top border-secondary small text-white-50">
+              <span class="badge bg-secondary me-2">DEMO MODE</span>
+              <code class="text-white">buyer</code> / <code class="text-white">manager</code> / <code class="text-white">admin</code>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="mt-4 pt-3 border-top border-secondary small text-center text-white-50">
+        © {% now "Y" %} «Veloce». Все права защищены.
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // ResizeObserver для точной высоты шапки
+    (function initHeaderHeight() {
+      const header = document.querySelector('.cartier-floating-header');
+      if (!header) return;
+      function setH() {
+        document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
+      }
+      setH();
+      if (window.ResizeObserver) {
+        new ResizeObserver(setH).observe(header);
+      }
+      window.addEventListener('resize', setH);
+    })();
+
+    // Автофокус при раскрытии мобильного поиска
+    (function initMobileSearchFocus() {
+      const collapseEl = document.getElementById('cartierSearchCollapse');
+      const inputEl = document.getElementById('mobileSearchInput');
+      if (collapseEl && inputEl) {
+        collapseEl.addEventListener('shown.bs.collapse', () => inputEl.focus());
+      }
+    })();
+
+    // Выдвижное меню с клавиатурной доступностью
+    function toggleCartierMenu(open) {
+      const drawer = document.getElementById('appMenuDrawer');
+      const backdrop = document.getElementById('appMenuBackdrop');
+      const triggerBtn = document.getElementById('menuTriggerBtn');
+      const closeBtn = document.getElementById('appMenuCloseBtn');
+      if (!drawer || !backdrop) return;
+
+      if (open) {
+        drawer.classList.add('is-open');
+        backdrop.classList.add('is-open');
+        if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+        if (closeBtn) closeBtn.focus();
+      } else {
+        drawer.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        if (triggerBtn) {
+          triggerBtn.setAttribute('aria-expanded', 'false');
+          triggerBtn.focus();
+        }
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const drawer = document.getElementById('appMenuDrawer');
+        if (drawer && drawer.classList.contains('is-open')) {
+          toggleCartierMenu(false);
+        }
+      }
+    });
+
+    // Легковесное фоновое градиентное свечение
+    (function initAmbientGlow() {
+      const glow = document.getElementById('causticAmbientGlow');
+      if (!glow) return;
+      window.setCausticGemColor = function(r, g, b) {
+        glow.style.setProperty('--glow-color', `rgba(${r}, ${g}, ${b}, 0.08)`);
+      };
+      window.addEventListener('pointermove', (e) => {
+        const x = (e.clientX / window.innerWidth) * 100;
+        const y = (e.clientY / window.innerHeight) * 100;
+        glow.style.setProperty('--glow-x', `${x}%`);
+        glow.style.setProperty('--glow-y', `${y}%`);
+      }, { passive: true });
+    })();
+
+    // Зависимый селект в модальном окне добавления авто
+    (function initModalDependentSelect() {
+      const brandSel = document.getElementById('modalBrandSelect');
+      const modelSel = document.getElementById('modalModelSelect');
+      if (!brandSel || !modelSel) return;
+      const allOpts = Array.from(modelSel.querySelectorAll('option[data-brand]'));
+
+      brandSel.addEventListener('change', () => {
+        const brandId = brandSel.value;
+        allOpts.forEach(opt => {
+          const match = !brandId || opt.getAttribute('data-brand') === brandId;
+          opt.hidden = !match;
+          opt.disabled = !match;
+        });
+        modelSel.value = '';
+      });
+    })();
+
+    // AJAX добавление товаров в корзину без перезагрузки
+    document.addEventListener('submit', function(e) {
+      const form = e.target.closest('form[data-cart-add]');
+      if (!form) return;
+      e.preventDefault();
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Network error');
+        return res.json();
+      })
+      .then(data => {
+        if (data.status === 'ok') {
+          const countEl = document.getElementById('cartCount');
+          if (countEl) {
+            countEl.textContent = data.cart_count;
+            countEl.classList.remove('d-none');
+          }
+          const toastEl = document.getElementById('cartToast');
+          const toastBody = document.getElementById('cartToastBody');
+          if (toastEl && toastBody && window.bootstrap) {
+            toastBody.textContent = data.message || 'Товар добавлен в корзину';
+            const toast = bootstrap.Toast.getOrCreateInstance(toastEl);
+            toast.show();
+          }
+        } else {
+          form.submit();
+        }
+      })
+      .catch(() => {
+        form.submit();
+      })
+      .finally(() => {
+        if (submitBtn) submitBtn.disabled = false;
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Заказ №{{ order.pk }} — {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="pt-4 mb-3">
+  <a class="font-sans-luxury text-muted" style="font-size: 0.75rem;" href="{% url 'orders:list' %}">← ВЕРНУТЬСЯ КО ВСЕМ ЗАКАЗАМ</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center py-3">
+    <h1 class="font-serif-luxury h3 mb-0" style="text-transform: none; letter-spacing: normal;">Заказ №{{ order.pk }}</h1>
+    <span class="status-badge status-badge--{{ order.status }}">
+      {{ order.get_status_display }}
+    </span>
+  </div>
+
+  <div class="card-body p-4 p-lg-5">
+    {# Информация о заказе #}
+    <div class="row g-4 mb-5 pb-4 border-bottom">
+      <div class="col-md-6">
+        <h6 class="font-sans-luxury text-muted mb-3">ДАННЫЕ ПОЛУЧАТЕЛЯ</h6>
+        <p class="mb-2 small"><strong class="text-uppercase label-caps">Получатель:</strong> {{ order.full_name }}</p>
+        <p class="mb-2 small"><strong class="text-uppercase label-caps">Телефон:</strong> {{ order.phone }}</p>
+        <p class="mb-0 small"><strong class="text-uppercase label-caps">Адрес доставки:</strong> {{ order.address }}</p>
+      </div>
+      <div class="col-md-6">
+        <h6 class="font-sans-luxury text-muted mb-3">ПАРАМЕТРЫ ЗАКАЗА</h6>
+        <p class="mb-2 small"><strong class="text-uppercase label-caps">Оформлен:</strong> {{ order.created_at|date:"d.m.Y в H:i" }}</p>
+        <p class="mb-2 small"><strong class="text-uppercase label-caps">Обновлён:</strong> {{ order.updated_at|date:"d.m.Y в H:i" }}</p>
+        {% if order.comment %}
+          <p class="mb-0 small"><strong class="text-uppercase label-caps">Комментарий:</strong> <span class="text-muted">{{ order.comment }}</span></p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Таблица позиций заказа #}
+    <h6 class="font-sans-luxury text-muted mb-3">СОСТАВ ЗАКАЗА</h6>
+    <div class="table-responsive mb-4 border">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Запчасть</th>
+            <th>Артикул</th>
+            <th>Бренд</th>
+            <th>Цена</th>
+            <th>Количество</th>
+            <th class="pe-4 text-end">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <td class="ps-4 py-3">
+                <a class="font-serif-luxury fs-6 text-dark" href="{{ item.product.get_absolute_url }}">
+                  {{ item.product.name }}
+                </a>
+              </td>
+              <td><span class="badge-sku">{{ item.product.sku }}</span></td>
+              <td class="small text-muted">{{ item.product.manufacturer.name }}</td>
+              <td class="text-nowrap font-serif-luxury fs-5">{{ item.price|floatformat:"-2g" }} ₽</td>
+              <td class="small">{{ item.quantity }} шт.</td>
+              <td class="pe-4 text-end font-serif-luxury fs-5 fw-semibold text-nowrap">{{ item.total|floatformat:"-2g" }} ₽</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr style="background: var(--color-alabaster);">
+            <th colspan="5" class="text-end ps-4 py-3 font-sans-luxury">ИТОГО:</th>
+            <th class="pe-4 py-3 text-end font-serif-luxury fs-3 text-nowrap">{{ order.total_price|floatformat:"-2g" }} ₽</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    {# Кнопка отмены заказа #}
+    {% if order.can_be_cancelled %}
+      <div class="d-flex justify-content-end">
+        <form method="post" action="{% url 'orders:cancel' order.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-danger btn-sm" type="submit"
+                  onclick="return confirm('Вы уверены, что хотите отменить этот заказ? Товары будут возвращены на склад.');">
+            ✕ ОТМЕНИТЬ ЗАКАЗ
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

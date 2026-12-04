@@ -1,0 +1,56 @@
+{% load static %}
+<article class="product-card h-100">
+  {# Изолированная верхняя планка над фото: артикул слева, бренд справа #}
+  <div class="product-card-topbar">
+    <span class="badge-sku">{{ product.sku }}</span>
+    <span class="product-brand-meta">{{ product.manufacturer.name }}</span>
+  </div>
+
+  {# Фрейм изображения #}
+  <a href="{{ product.get_absolute_url }}" class="product-card-media" aria-label="{{ product.name }}">
+    {% include "catalog/_product_image.html" with lazy=True %}
+  </a>
+
+  {# Тело карточки #}
+  <div class="p-3 p-xl-4 d-flex flex-column flex-grow-1">
+    <h2 class="product-card-title">
+      <a href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+    </h2>
+
+    {# Рейтинг и отзывы #}
+    <div class="mb-3">
+      {% if product.avg_rating %}
+        <span class="rating-badge">
+          <span class="rating-star-gold">★</span> {{ product.avg_rating|floatformat:1 }}
+        </span>
+        <span class="text-muted small ms-1">({{ product.reviews_count }} отз.)</span>
+      {% else %}
+        <span class="text-muted label-caps">Без оценок</span>
+      {% endif %}
+    </div>
+
+    {# Выровненный подвал карточки #}
+    <div class="product-card-footer mt-auto">
+      <div>
+        <div class="price">{{ product.price|floatformat:"-2g" }} ₽</div>
+        {% if product.in_stock %}
+          <div class="stock-indicator stock-indicator--in">● В наличии</div>
+        {% else %}
+          <div class="stock-indicator stock-indicator--out">○ Нет в наличии</div>
+        {% endif %}
+      </div>
+
+      {% if product.in_stock %}
+        <form method="post" action="{% url 'cart:add' product.pk %}" data-cart-add class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <button class="btn-cartier-dark w-100" type="submit" aria-label="Добавить {{ product.name }} в корзину">
+            <i class="bi bi-bag-plus"></i><span>В КОРЗИНУ</span>
+          </button>
+        </form>
+      {% else %}
+        <span class="btn-cartier w-100 disabled text-muted text-center" aria-disabled="true">НЕТ В НАЛИЧИИ</span>
+      {% endif %}
+    </div>
+  </div>
+</article>

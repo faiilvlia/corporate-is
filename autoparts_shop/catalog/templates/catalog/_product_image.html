@@ -1,0 +1,6 @@
+{% load static %}
+{% if product.image %}
+  <img src="{{ product.image.url }}" alt="{{ product.name }}" width="700" height="440" {% if lazy %}loading="lazy"{% endif %}>
+{% else %}
+  <img class="is-placeholder" src="{% static 'img/no-image.svg' %}" alt="Фото уточняется" width="400" height="300" {% if lazy %}loading="lazy"{% endif %}>
+{% endif %}
