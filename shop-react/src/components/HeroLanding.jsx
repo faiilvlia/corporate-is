@@ -128,15 +128,16 @@ function HeroLanding() {
   }
 
   return (
-    <section
-      ref={stageRef}
-      className={`choeur-hero-stage wc-ready ${noIntro ? 'no-intro' : ''}`}
-    >
+    <>
       <CursorFollower
         stageRef={stageRef}
         hidden={activeNodeId !== null}
         label="ВЫБЕРИТЕ УЗЕЛ"
       />
+      <section
+        ref={stageRef}
+        className={`choeur-hero-stage wc-ready ${noIntro ? 'no-intro' : ''}`}
+      >
 
       {/* SVG-фильтр «акварель»: рваный край цветного пятна при наведении */}
       <svg
@@ -242,6 +243,7 @@ function HeroLanding() {
         ПРОКРУТИТЕ ВНИЗ ↓
       </a>
     </section>
+    </>
   )
 }
 

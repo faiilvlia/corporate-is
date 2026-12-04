@@ -8,32 +8,46 @@ function CursorFollower({ stageRef, hidden = false, label = 'ВЫБЕРИТЕ У
     const stage = stageRef?.current
     if (!stage) return
 
-    let mouseX = window.innerWidth * 0.5
-    let mouseY = window.innerHeight * 0.5
-    let posX = mouseX
-    let posY = mouseY
+    let mouseX = 0
+    let mouseY = 0
+    let posX = 0
+    let posY = 0
+    let initialized = false
     let animationFrameId
 
-    function handleEnter() {
+    function syncInitial(e) {
+      mouseX = e.clientX
+      mouseY = e.clientY
+      if (!initialized) {
+        posX = mouseX
+        posY = mouseY
+        initialized = true
+      }
+    }
+
+    function handleEnter(e) {
+      syncInitial(e)
       setIsActive(true)
     }
 
     function handleLeave() {
       setIsActive(false)
+      initialized = false
     }
 
     function handleMouseMove(e) {
-      mouseX = e.clientX
-      mouseY = e.clientY
+      syncInitial(e)
       setIsActive(true)
     }
 
     function animate() {
-      posX += (mouseX - posX) * 0.14
-      posY += (mouseY - posY) * 0.14
+      if (initialized) {
+        posX += (mouseX - posX) * 0.28
+        posY += (mouseY - posY) * 0.28
 
-      if (followerRef.current) {
-        followerRef.current.style.transform = `translate3d(${posX + 18}px, ${posY - 14}px, 0)`
+        if (followerRef.current) {
+          followerRef.current.style.transform = `translate3d(${posX - 14}px, ${posY - 14}px, 0)`
+        }
       }
 
       animationFrameId = requestAnimationFrame(animate)
