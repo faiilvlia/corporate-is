@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, Link, useLocation, useRouteError } from 'react-router'
+import { isRouteErrorResponse, Link, Navigate, useLocation, useRouteError } from 'react-router'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 function RouteErrorPage() {
@@ -21,6 +21,10 @@ function RouteErrorPage() {
   }
 
   useDocumentTitle(heading)
+
+  if (status === 401) {
+    return <Navigate to="/login" replace state={{ from: pathname }} />
+  }
 
   return (
     <div className="container-xxl px-3 px-md-5 pt-4 mb-5">

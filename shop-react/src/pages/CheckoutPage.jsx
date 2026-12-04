@@ -1,23 +1,13 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { createOrder, fetchProducts } from '../api.js'
-import CatalogStatus from '../components/CatalogStatus.jsx'
+import { createOrder } from '../api.js'
+import ProductSkeleton from '../components/ProductSkeleton.jsx'
+import { useAuth } from '../context/AuthContext.js'
 import { useCart } from '../context/CartContext.js'
 import { useCatalog } from '../context/CatalogContext.js'
 import { useGarage } from '../context/GarageContext.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { calculateDiscount, formatPrice } from '../utils/format.js'
-
-const initialForm = {
-  name: '',
-  phone: '',
-  email: '',
-  delivery: 'pickup',
-  address: '',
-  comment: '',
-  promoCode: '',
-  agree: false,
-}
 
 function validate(form) {
   const errors = {}
@@ -26,9 +16,6 @@ function validate(form) {
   }
   if (form.phone.replace(/\D/g, '').length !== 11) {
     errors.phone = 'Телефон должен содержать 11 цифр (+7 900 123-45-67)'
-  }
-  if (form.email !== '' && !form.email.includes('@')) {
-    errors.email = 'Укажите корректный email для отправки чека'
   }
   if (form.delivery === 'courier' && form.address.trim() === '') {
     errors.address = 'Укажите точный адрес курьерской доставки'
@@ -48,26 +35,46 @@ function validate(form) {
 }
 
 function CheckoutPage() {
-  const { lines, total, clearCart } = useCart()
-  const { status } = useCatalog()
+  const { user } = useAuth()
+  const { cartReady, lines, total, clearCart } = useCart()
+  const { bumpCatalogVersion } = useCatalog()
   const { selectedCar } = useGarage()
 
-  const [form, setForm] = useState(initialForm)
+  const defaultName = user
+    ? `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.username
+    : ''
+
+  const [form, setForm] = useState(() => ({
+    name: defaultName,
+    phone: user?.phone ?? '',
+    delivery: 'pickup',
+    address: '',
+    comment: '',
+    promoCode: '',
+    agree: false,
+  }))
   const [submitted, setSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
+  const [serverErrors, setServerErrors] = useState({})
   const [placedOrderId, setPlacedOrderId] = useState(null)
 
   useDocumentTitle('Оформление заказа')
 
   if (placedOrderId !== null) {
-    return <Navigate to={`/orders/${placedOrderId}`} replace />
+    return (
+      <Navigate
+        to={`/orders/${placedOrderId}`}
+        replace
+        state={{ justPlaced: true }}
+      />
+    )
   }
 
-  if (status !== 'success') {
+  if (!cartReady) {
     return (
       <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
-        <CatalogStatus />
+        <ProductSkeleton count={2} />
       </div>
     )
   }
@@ -94,6 +101,19 @@ function CheckoutPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }))
+    if (Object.keys(serverErrors).length > 0) {
+      setServerErrors({})
+    }
+  }
+
+  function fieldError(clientField, apiField) {
+    if (submitted && errors[clientField]) {
+      return errors[clientField]
+    }
+    if (apiField && serverErrors[apiField]) {
+      return [].concat(serverErrors[apiField]).join(' ')
+    }
+    return null
   }
 
   async function handleSubmit(e) {
@@ -103,51 +123,38 @@ function CheckoutPage() {
 
     setIsSubmitting(true)
     setSubmitError(null)
+    setServerErrors({})
+
     try {
-      const freshProducts = await fetchProducts()
-      const freshMap = Object.fromEntries(
-        freshProducts.map((p) => [String(p.id), p]),
-      )
-
-      const shortages = []
-      for (const line of lines) {
-        const qty = typeof line.quantity === 'number' ? line.quantity : 1
-        const actual = freshMap[String(line.productId)]
-        const availableStock = actual ? actual.stock : 0
-        if (availableStock < qty) {
-          shortages.push(
-            `«${line.product.title}»: на складе ${availableStock} шт., в корзине ${qty} шт.`,
-          )
-        }
-      }
-
-      if (shortages.length > 0) {
-        setSubmitError(`Недостаточно товара на складе: ${shortages.join('; ')}`)
-        setIsSubmitting(false)
-        return
-      }
-
       const order = await createOrder({
-        customer: form,
+        full_name: form.name.trim(),
+        phone: form.phone.trim(),
+        address: form.delivery === 'courier' ? form.address.trim() : 'Самовывоз',
+        comment: form.comment.trim(),
         items: lines.map((l) => ({
-          productId: l.productId,
-          title: l.product.title,
-          sku: l.product.sku,
-          price: l.product.price,
+          product_id: Number(l.productId),
           quantity: typeof l.quantity === 'number' ? l.quantity : 1,
         })),
-        discount,
-        total: finalTotal,
-        createdAt: new Date().toISOString(),
       })
 
       setPlacedOrderId(order.id)
       clearCart()
+      bumpCatalogVersion()
     } catch (err) {
+      if (err.data && typeof err.data === 'object') {
+        setServerErrors(err.data)
+      }
       setSubmitError(err.message)
       setIsSubmitting(false)
     }
   }
+
+  const nameErr = fieldError('name', 'full_name')
+  const phoneErr = fieldError('phone', 'phone')
+  const addressErr = fieldError('address', 'address')
+  const commentErr = serverErrors.comment
+    ? [].concat(serverErrors.comment).join(' ')
+    : null
 
   return (
     <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
@@ -199,9 +206,7 @@ function CheckoutPage() {
                     value={form.name}
                     onChange={handleChange}
                   />
-                  {submitted && errors.name && (
-                    <div className="text-danger small mt-1">{errors.name}</div>
-                  )}
+                  {nameErr && <div className="text-danger small mt-1">{nameErr}</div>}
                 </div>
 
                 <div className="mb-3">
@@ -214,26 +219,7 @@ function CheckoutPage() {
                     value={form.phone}
                     onChange={handleChange}
                   />
-                  {submitted && errors.phone && (
-                    <div className="text-danger small mt-1">{errors.phone}</div>
-                  )}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label label-caps">
-                    Электронная почта
-                  </label>
-                  <input
-                    name="email"
-                    type="email"
-                    className="form-control form-control-sm"
-                    placeholder="buyer@autoparts.ru"
-                    value={form.email}
-                    onChange={handleChange}
-                  />
-                  {submitted && errors.email && (
-                    <div className="text-danger small mt-1">{errors.email}</div>
-                  )}
+                  {phoneErr && <div className="text-danger small mt-1">{phoneErr}</div>}
                 </div>
 
                 <div className="mb-3">
@@ -282,10 +268,8 @@ function CheckoutPage() {
                       value={form.address}
                       onChange={handleChange}
                     />
-                    {submitted && errors.address && (
-                      <div className="text-danger small mt-1">
-                        {errors.address}
-                      </div>
+                    {addressErr && (
+                      <div className="text-danger small mt-1">{addressErr}</div>
                     )}
                   </div>
                 )}
@@ -302,6 +286,9 @@ function CheckoutPage() {
                     value={form.comment}
                     onChange={handleChange}
                   />
+                  {commentErr && (
+                    <div className="text-danger small mt-1">{commentErr}</div>
+                  )}
                 </div>
 
                 <div className="mb-3">

@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useAuth } from '../context/AuthContext.js'
 import { useCart } from '../context/CartContext.js'
+import { useCatalog } from '../context/CatalogContext.js'
 import { useGarage } from '../context/GarageContext.js'
 import { categoriesList } from '../data/autopartsData.js'
 
 function Header({ onOpenAddCarModal, onToggleMenu }) {
   const [garageOpen, setGarageOpen] = useState(false)
+  const { user, logout } = useAuth()
+  const { categories } = useCatalog()
   const { count } = useCart()
   const { garageCars, selectedCar, selectCar, removeCar } = useGarage()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -13,6 +17,10 @@ function Header({ onOpenAddCarModal, onToggleMenu }) {
   const navigate = useNavigate()
 
   const searchQuery = searchParams.get('q') ?? ''
+  const navCategories =
+    categories.length > 0
+      ? categories
+      : categoriesList.filter((cat) => cat.slug !== '')
 
   function handleSearchChange(value) {
     const isCatalogRoute =
@@ -178,15 +186,69 @@ function Header({ onOpenAddCarModal, onToggleMenu }) {
             {count > 0 && <span className="cart-counter-dot ms-1">{count}</span>}
           </NavLink>
 
-          {/* Профиль пользователя */}
-          <div className="utility-link d-none d-sm-inline-flex align-items-center">
-            <i className="bi bi-person me-1" />
-            <span className="small">buyer</span>
-          </div>
+          {/* Аккаунт */}
+          {user ? (
+            <>
+              <NavLink
+                to="/orders"
+                className={({ isActive }) =>
+                  `utility-link text-decoration-none d-none d-xl-inline-flex ${
+                    isActive ? 'veloce-nav-active' : ''
+                  }`
+                }
+              >
+                <i className="bi bi-box-seam me-1" />
+                <span>ЗАКАЗЫ</span>
+              </NavLink>
+              <NavLink
+                to="/profile"
+                className={({ isActive }) =>
+                  `utility-link text-decoration-none d-none d-sm-inline-flex ${
+                    isActive ? 'veloce-nav-active' : ''
+                  }`
+                }
+                title="Профиль"
+              >
+                <i className="bi bi-person me-1" />
+                <span>{user.username}</span>
+              </NavLink>
+              <button
+                type="button"
+                className="utility-link border-0 bg-transparent text-muted d-none d-md-inline-flex"
+                onClick={logout}
+                title="Выйти"
+              >
+                ВЫЙТИ
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink
+                to="/login"
+                className={({ isActive }) =>
+                  `utility-link text-decoration-none d-none d-sm-inline-flex ${
+                    isActive ? 'veloce-nav-active' : ''
+                  }`
+                }
+              >
+                ВОЙТИ
+              </NavLink>
+              <NavLink
+                to="/register"
+                className={({ isActive }) =>
+                  `utility-link text-decoration-none d-none d-xl-inline-flex ${
+                    isActive ? 'veloce-nav-active' : ''
+                  }`
+                }
+              >
+                РЕГИСТРАЦИЯ
+              </NavLink>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Полоса категорий с NavLink (Задание 7) */}
+      {/* Полоса категорий с NavLink */}
       <nav
         className="veloce-category-nav d-none d-md-flex justify-content-center gap-4 px-3 py-2 border-top"
         aria-label="Категории автозапчастей"
@@ -200,19 +262,17 @@ function Header({ onOpenAddCarModal, onToggleMenu }) {
         >
           Каталог
         </NavLink>
-        {categoriesList
-          .filter((cat) => cat.slug !== '')
-          .map((cat) => (
-            <NavLink
-              key={cat.slug}
-              to={`/category/${cat.slug}`}
-              className={({ isActive }) =>
-                `veloce-cat-link ${isActive ? 'active' : ''}`
-              }
-            >
-              {cat.name}
-            </NavLink>
-          ))}
+        {navCategories.map((cat) => (
+          <NavLink
+            key={cat.slug}
+            to={`/category/${cat.slug}`}
+            className={({ isActive }) =>
+              `veloce-cat-link ${isActive ? 'active' : ''}`
+            }
+          >
+            {cat.name}
+          </NavLink>
+        ))}
       </nav>
     </header>
   )

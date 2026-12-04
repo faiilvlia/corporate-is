@@ -1,25 +1,77 @@
-import { useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useState } from 'react'
+import { fetchProduct } from '../api.js'
 import { cartReducer } from '../utils/cartReducer.js'
 import { loadCart, saveCart } from '../utils/cartStorage.js'
 import { CartContext } from './CartContext.js'
-import { useCatalog } from './CatalogContext.js'
 
 function CartProvider({ children }) {
-  const { products } = useCatalog()
   const [cartItems, dispatch] = useReducer(cartReducer, undefined, loadCart)
+  const [productsById, setProductsById] = useState({})
 
   useEffect(() => {
     saveCart(cartItems)
   }, [cartItems])
 
+  const registerProducts = useCallback((list) => {
+    if (!Array.isArray(list) || list.length === 0) return
+    setProductsById((prev) => {
+      const next = { ...prev }
+      for (const p of list) {
+        if (p && p.id !== undefined) {
+          next[String(p.id)] = p
+        }
+      }
+      return next
+    })
+  }, [])
+
+  const missingIds = cartItems
+    .map((item) => String(item.productId))
+    .filter((id) => productsById[id] === undefined)
+  const missingKey = [...new Set(missingIds)].toSorted().join(',')
+
+  useEffect(() => {
+    if (!missingKey) return
+    const ids = missingKey.split(',')
+    const controller = new AbortController()
+    let active = true
+
+    Promise.all(
+      ids.map((id) =>
+        fetchProduct(id, { signal: controller.signal }).catch((err) => {
+          if (err.name === 'AbortError') throw err
+          return null
+        }),
+      ),
+    )
+      .then((results) => {
+        if (!active || controller.signal.aborted) return
+        setProductsById((prev) => {
+          const next = { ...prev }
+          ids.forEach((id, idx) => {
+            next[id] = results[idx]
+          })
+          return next
+        })
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          // игнорируем при отмене
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [missingKey])
+
   const lines = cartItems
     .map((item) => ({
       ...item,
-      product: products.find(
-        (product) => String(product.id) === String(item.productId),
-      ),
+      product: productsById[String(item.productId)] ?? undefined,
     }))
-    .filter((line) => line.product !== undefined)
+    .filter((line) => line.product !== undefined && line.product !== null)
 
   const count = lines.reduce(
     (sum, line) => sum + (typeof line.quantity === 'number' ? line.quantity : 0),
@@ -50,7 +102,7 @@ function CartProvider({ children }) {
   }
 
   function setQuantity(productId, quantity) {
-    const product = products.find((p) => String(p.id) === String(productId))
+    const product = productsById[String(productId)]
     dispatch({
       type: 'setQuantity',
       productId,
@@ -67,8 +119,13 @@ function CartProvider({ children }) {
     dispatch({ type: 'clear' })
   }
 
+  const cartReady = missingKey === ''
+
   const value = {
     cartItems,
+    cartReady,
+    productsById,
+    registerProducts,
     lines,
     count,
     total,

@@ -1,13 +1,13 @@
 import { Link, useNavigate } from 'react-router'
-import CatalogStatus from '../components/CatalogStatus.jsx'
+import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { useCart } from '../context/CartContext.js'
-import { useCatalog } from '../context/CatalogContext.js'
 import { useGarage } from '../context/GarageContext.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { formatPrice, FREE_DELIVERY_FROM } from '../utils/format.js'
 
 function CartPage() {
   const {
+    cartReady,
     lines,
     total,
     changeQuantity,
@@ -15,16 +15,15 @@ function CartPage() {
     removeFromCart,
     clearCart,
   } = useCart()
-  const { status } = useCatalog()
   const { selectedCar } = useGarage()
   const navigate = useNavigate()
 
   useDocumentTitle('Корзина')
 
-  if (status !== 'success') {
+  if (!cartReady) {
     return (
       <div className="container-xxl px-3 px-md-5 pt-4 mb-5">
-        <CatalogStatus />
+        <ProductSkeleton count={3} />
       </div>
     )
   }
@@ -133,7 +132,7 @@ function CartPage() {
                       <div className="col-3 col-sm-2">
                         <div className="cart-line-thumb text-center">
                           <img
-                            src={line.product.image || '/img/no-image.svg'}
+                            src={line.product.image ?? '/no-image.svg'}
                             alt={line.product.title}
                             className="img-fluid"
                             style={{ maxHeight: '70px', objectFit: 'contain' }}

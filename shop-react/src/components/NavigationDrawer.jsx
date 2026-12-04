@@ -1,7 +1,23 @@
-import { NavLink } from 'react-router'
+import { Link, NavLink } from 'react-router'
+import { useAuth } from '../context/AuthContext.js'
+import { useCatalog } from '../context/CatalogContext.js'
 import { categoriesList } from '../data/autopartsData.js'
 
 function NavigationDrawer({ isOpen, onClose }) {
+  const { user, logout } = useAuth()
+  const { categories } = useCatalog()
+
+  const drawerCategories = [
+    { slug: '', name: 'ВСЕ АВТОЗАПЧАСТИ', sub: 'ПОЛНЫЙ КАТАЛОГ КОМПЛЕКТУЮЩИХ' },
+    ...(categories.length > 0
+      ? categories.map((c) => ({
+          slug: c.slug,
+          name: c.name,
+          sub: c.description || 'ОРИГИНАЛ И OEM',
+        }))
+      : categoriesList.filter((c) => c.slug !== '')),
+  ]
+
   return (
     <>
       <div
@@ -39,9 +55,9 @@ function NavigationDrawer({ isOpen, onClose }) {
         <div className="app-menu-chapter-heading">КАТЕГОРИИ</div>
 
         <div className="d-flex flex-column gap-2">
-          {categoriesList.map((cat, idx) => (
+          {drawerCategories.map((cat, idx) => (
             <NavLink
-              key={cat.name}
+              key={cat.slug || 'all'}
               to={cat.slug ? `/category/${cat.slug}` : '/'}
               end={cat.slug === ''}
               className={({ isActive }) =>
@@ -53,7 +69,7 @@ function NavigationDrawer({ isOpen, onClose }) {
             >
               <div className="menu-gem-part">
                 <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  {idx === 0 && (
+                  {idx % 5 === 0 && (
                     <polygon
                       points="20,4 36,14 30,36 10,36 4,14"
                       fill="#5b6d82"
@@ -61,7 +77,7 @@ function NavigationDrawer({ isOpen, onClose }) {
                       strokeWidth="1.2"
                     />
                   )}
-                  {idx === 1 && (
+                  {idx % 5 === 1 && (
                     <rect
                       x="12"
                       y="8"
@@ -73,7 +89,7 @@ function NavigationDrawer({ isOpen, onClose }) {
                       strokeWidth="1.2"
                     />
                   )}
-                  {idx === 2 && (
+                  {idx % 5 === 2 && (
                     <circle
                       cx="20"
                       cy="20"
@@ -83,7 +99,7 @@ function NavigationDrawer({ isOpen, onClose }) {
                       strokeWidth="1.2"
                     />
                   )}
-                  {idx === 3 && (
+                  {idx % 5 === 3 && (
                     <circle
                       cx="20"
                       cy="20"
@@ -93,19 +109,11 @@ function NavigationDrawer({ isOpen, onClose }) {
                       strokeWidth="1.2"
                     />
                   )}
-                  {idx === 4 && (
+                  {idx % 5 === 4 && (
                     <path
                       d="M16 6h8v28h-8z"
                       fill="#d49b27"
                       stroke="#d49b27"
-                      strokeWidth="1.2"
-                    />
-                  )}
-                  {idx === 5 && (
-                    <polygon
-                      points="20,4 36,14 30,36 10,36 4,14"
-                      fill="#5b6d82"
-                      stroke="#5b6d82"
                       strokeWidth="1.2"
                     />
                   )}
@@ -120,14 +128,59 @@ function NavigationDrawer({ isOpen, onClose }) {
         </div>
 
         <div className="app-menu-chapter-heading mt-4">АККАУНТ</div>
-        <div className="p-3">
-          <div className="font-sans-luxury text-muted mb-2 small">
-            ВЫ ВОШЛИ КАК: <strong>buyer</strong>
+        {user ? (
+          <div className="p-3">
+            <div className="font-sans-luxury text-muted mb-2 small">
+              ВЫ ВОШЛИ КАК: <strong>{user.username}</strong>
+            </div>
+            <Link
+              to="/orders"
+              className="app-menu-item-title d-block mb-2 text-decoration-none"
+              onClick={onClose}
+            >
+              <i className="bi bi-box-seam me-2" /> МОИ ЗАКАЗЫ
+            </Link>
+            <Link
+              to="/profile"
+              className="app-menu-item-title d-block mb-3 text-decoration-none"
+              onClick={onClose}
+            >
+              <i className="bi bi-person me-2" /> ПРОФИЛЬ
+            </Link>
+            <button
+              type="button"
+              className="btn-cartier btn-sm w-100"
+              onClick={() => {
+                logout()
+                onClose()
+              }}
+            >
+              ВЫЙТИ ИЗ КАБИНЕТА
+            </button>
           </div>
-          <div className="small text-muted mb-3">
-            В гараже сохранён автомобиль Toyota Camry 2018 для подбора деталей.
+        ) : (
+          <div className="p-3">
+            <p className="small text-muted mb-3">
+              Войдите в личный кабинет для оформления заказов и публикации отзывов.
+            </p>
+            <div className="d-flex gap-2">
+              <Link
+                to="/login"
+                className="btn-cartier-dark btn-sm flex-fill text-center text-decoration-none"
+                onClick={onClose}
+              >
+                ВОЙТИ
+              </Link>
+              <Link
+                to="/register"
+                className="btn-cartier btn-sm flex-fill text-center text-decoration-none"
+                onClick={onClose}
+              >
+                РЕГИСТРАЦИЯ
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
       </aside>
     </>
   )

@@ -17,6 +17,9 @@ function ProductCard({ product }) {
     ? product.compat?.includes(selectedCar.carKey)
     : null
 
+  const rating = product.avg_rating ?? product.rating
+  const reviewsCount = product.reviews_count ?? product.reviewsCount ?? 0
+
   return (
     <article className="product-card h-100">
       {/* Изолированная верхняя планка над фото: артикул слева, бренд справа */}
@@ -28,7 +31,7 @@ function ProductCard({ product }) {
       {/* Фрейм изображения */}
       <div className="product-card-media">
         <img
-          src={product.image || '/img/no-image.svg'}
+          src={product.image ?? '/no-image.svg'}
           alt={product.title}
           loading="lazy"
           className="img-fluid"
@@ -62,11 +65,11 @@ function ProductCard({ product }) {
 
         {/* Рейтинг и отзывы */}
         <div className="mb-3 d-flex align-items-center gap-2">
-          {product.rating ? (
+          {rating ? (
             <span className="rating-badge">
-              <span className="rating-star-gold">★</span> {product.rating}
+              <span className="rating-star-gold">★</span> {rating}
               <span className="text-muted small ms-1">
-                ({product.reviewsCount} отз.)
+                ({reviewsCount} отз.)
               </span>
             </span>
           ) : (

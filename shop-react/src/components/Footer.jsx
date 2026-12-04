@@ -57,6 +57,11 @@ function Footer({ onOpenAddCarModal }) {
                   Корзина
                 </Link>
               </li>
+              <li className="mb-2">
+                <Link to="/orders" className="text-white-50 text-decoration-none">
+                  Мои заказы
+                </Link>
+              </li>
             </ul>
           </div>
 

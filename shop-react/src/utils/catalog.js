@@ -1,4 +1,4 @@
-export const CATALOG_PAGE_SIZE = 4
+export const CATALOG_PAGE_SIZE = 8
 
 export const defaultFilters = {
   query: '',
@@ -43,36 +43,17 @@ export function filtersToSearchParams(filters, { omitCategory = false } = {}) {
   return params
 }
 
-export function filterProducts(products, filters) {
-  const query = filters.query.trim().toLowerCase()
-  return products.filter((product) => {
-    if (query) {
-      const matchTitle = product.title.toLowerCase().includes(query)
-      const matchSku = product.sku?.toLowerCase().includes(query)
-      const matchMf = product.manufacturer?.toLowerCase().includes(query)
-      if (!matchTitle && !matchSku && !matchMf) return false
-    }
-    if (filters.category && product.category !== filters.category) return false
-    if (filters.manufacturer && product.manufacturer !== filters.manufacturer)
-      return false
-    if (filters.onlyInStock && product.stock <= 0) return false
-    if (filters.model && !product.compat?.includes(filters.model)) return false
-    return true
-  })
-}
-
-export function sortProducts(products, sort) {
-  if (sort === 'price-asc') {
-    return products.toSorted((a, b) => a.price - b.price)
+export function sortToOrdering(sort) {
+  switch (sort) {
+    case 'price-asc':
+      return 'price'
+    case 'price-desc':
+      return '-price'
+    case 'rating':
+      return '-avg_rating'
+    case 'title':
+      return 'name'
+    default:
+      return ''
   }
-  if (sort === 'price-desc') {
-    return products.toSorted((a, b) => b.price - a.price)
-  }
-  if (sort === 'rating') {
-    return products.toSorted((a, b) => (b.rating || 0) - (a.rating || 0))
-  }
-  if (sort === 'title') {
-    return products.toSorted((a, b) => a.title.localeCompare(b.title, 'ru'))
-  }
-  return products
 }
