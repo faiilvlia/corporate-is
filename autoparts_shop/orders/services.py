@@ -9,14 +9,12 @@ class OutOfStockError(Exception):
 
 
 @transaction.atomic
-def place_order(user, order_form, cart_lines):
+def place_order(user, order_data, cart_lines):
     """Создаёт заказ и списывает остатки в единой транзакции."""
     product_ids = [line.product.pk for line in cart_lines]
     products = Product.objects.select_for_update().in_bulk(product_ids)
 
-    order = order_form.save(commit=False)
-    order.user = user
-    order.save()
+    order = Order.objects.create(user=user, **order_data)
 
     for line in cart_lines:
         product = products[line.product.pk]
