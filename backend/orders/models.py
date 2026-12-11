@@ -12,6 +12,14 @@ class Order(models.Model):
         DONE = "done", "Выполнен"
         CANCELLED = "cancelled", "Отменён"
 
+    ALLOWED_TRANSITIONS = {
+        Status.NEW: [Status.CONFIRMED, Status.CANCELLED],
+        Status.CONFIRMED: [Status.SHIPPED, Status.CANCELLED],
+        Status.SHIPPED: [Status.DONE],
+        Status.DONE: [],
+        Status.CANCELLED: [],
+    }
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name="Покупатель",
@@ -44,8 +52,12 @@ class Order(models.Model):
         return sum(item.total for item in self.items.all())
 
     @property
-    def can_be_cancelled(self):
+    def can_be_cancelled(self) -> bool:
         return self.status == self.Status.NEW
+
+    @property
+    def allowed_transitions(self) -> list[str]:
+        return list(self.ALLOWED_TRANSITIONS.get(self.status, []))
 
 
 class OrderItem(models.Model):

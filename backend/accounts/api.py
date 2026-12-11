@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.urls import path
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, serializers as drf_serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
@@ -74,14 +75,21 @@ class CookieTokenRefreshView(TokenRefreshView):
         return response
 
 
+class LogoutResponseSerializer(drf_serializers.Serializer):
+    detail = drf_serializers.CharField()
+
+
 @extend_schema(
     tags=["Аутентификация"],
     summary="Выход из системы",
     description="Удаляет HttpOnly cookie с refresh-токеном.",
+    request=None,
+    responses={200: LogoutResponseSerializer},
 )
 class LogoutView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    serializer_class = LogoutResponseSerializer
 
     def post(self, request):
         response = Response({"detail": "Выход выполнен."}, status=status.HTTP_200_OK)

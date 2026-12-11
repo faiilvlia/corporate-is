@@ -25,6 +25,12 @@ class ProductPagination(PageNumberPagination):
     max_page_size = 50
 
 
+class ReviewPagination(PageNumberPagination):
+    page_size = 5
+    page_size_query_param = "page_size"
+    max_page_size = 50
+
+
 @extend_schema_view(
     list=extend_schema(tags=["Каталог"], summary="Список категорий запчастей"),
     retrieve=extend_schema(tags=["Каталог"], summary="Детали категории"),
@@ -179,15 +185,32 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(
         tags=["Отзывы"],
         summary="Отзывы о запчасти",
-        description="GET возвращает одобренные отзывы; POST отправляет отзыв на модерацию.",
+        description="GET возвращает одобренные отзывы постранично; POST отправляет отзыв на премодерацию (только для покупателя с выполненным заказом).",
     )
     @action(detail=True, methods=["get", "post"], url_path="reviews")
     def reviews(self, request, pk=None):
         product = self.get_object()
         if request.method == "GET":
             approved = product.reviews.filter(is_approved=True).select_related("author")
-            serializer = ReviewSerializer(approved, many=True)
-            return Response(serializer.data)
+            paginator = ReviewPagination()
+            page = paginator.paginate_queryset(approved, request, view=self)
+            serializer = ReviewSerializer(page, many=True)
+            return paginator.get_paginated_response(serializer.data)
+
+        from orders.models import Order
+
+        has_purchased = Order.objects.filter(
+            user=request.user,
+            status=Order.Status.DONE,
+            items__product=product,
+        ).exists()
+        if not has_purchased:
+            return Response(
+                {
+                    "detail": "Оставить отзыв можно только на товар, полученный в выполненном заказе."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if Review.objects.filter(product=product, author=request.user).exists():
             return Response(
@@ -197,7 +220,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
         serializer = ReviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(product=product, author=request.user, is_approved=True)
+        serializer.save(product=product, author=request.user, is_approved=False)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -214,6 +237,7 @@ class GarageViewSet(
 ):
     serializer_class = GarageSerializer
     permission_classes = [permissions.IsAuthenticated]
+    lookup_value_regex = r"\d+"
 
     def get_queryset(self):
         return Garage.objects.filter(user=self.request.user).select_related(

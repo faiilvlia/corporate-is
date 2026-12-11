@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/catalog/", include("catalog.api")),
     path("api/garage/", include(garage_urlpatterns)),
     path("api/auth/", include("accounts.api")),
+    path("api/manager/", include("config.manager_urls")),
     path("api/", include("orders.api")),
     path("accounts/", include("accounts.urls")),
     path("cart/", include("cart.urls")),

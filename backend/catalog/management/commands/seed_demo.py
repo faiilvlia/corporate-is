@@ -203,12 +203,13 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"Создано / проверено запчастей: {len(created_parts)}"))
 
-        # 8. Демо-заказ для покупателя (со статусом ВЫПОЛНЕН, чтобы покупатель мог оставить отзыв по М1)
+        # 8. Демо-заказы для покупателя (выполненный для М1 и новый для демонстрации рабочего места)
         first_part = created_parts[0]
+        second_part = created_parts[1]
         order, order_created = Order.objects.get_or_create(
             user=buyer_user,
+            status=Order.Status.DONE,
             defaults={
-                "status": Order.Status.DONE,
                 "full_name": "Иван Петров",
                 "phone": "+7 913 111-22-33",
                 "address": "г. Новосибирск, Красный проспект, д. 50",
@@ -219,10 +220,29 @@ class Command(BaseCommand):
             OrderItem.objects.create(
                 order=order, product=first_part, price=first_part.price, quantity=1
             )
+            OrderItem.objects.create(
+                order=order, product=second_part, price=second_part.price, quantity=1
+            )
             self.stdout.write(self.style.SUCCESS(f"Создан выполненный демо-заказ №{order.pk} для buyer"))
 
-        # 9. Демо-отзывы (одобренные и на модерации)
-        r1, _ = Review.objects.get_or_create(
+        new_order, new_order_created = Order.objects.get_or_create(
+            user=buyer_user,
+            status=Order.Status.NEW,
+            defaults={
+                "full_name": "Иван Петров",
+                "phone": "+7 913 111-22-33",
+                "address": "г. Новосибирск, ул. Гоголя, д. 15",
+                "comment": "Ожидает подтверждения менеджера",
+            },
+        )
+        if new_order_created:
+            OrderItem.objects.create(
+                order=new_order, product=created_parts[5], price=created_parts[5].price, quantity=2
+            )
+            self.stdout.write(self.style.SUCCESS(f"Создан новый демо-заказ №{new_order.pk} для buyer"))
+
+        # 9. Демо-отзывы (одобренные и на премодерации для рабочего места менеджера)
+        Review.objects.get_or_create(
             product=first_part,
             author=buyer_user,
             defaults={
@@ -231,7 +251,7 @@ class Command(BaseCommand):
                 "is_approved": True,
             },
         )
-        r2, _ = Review.objects.get_or_create(
+        Review.objects.get_or_create(
             product=created_parts[5],  # Масляный фильтр
             author=admin_user,
             defaults={
@@ -240,6 +260,24 @@ class Command(BaseCommand):
                 "is_approved": True,
             },
         )
-        self.stdout.write(self.style.SUCCESS("Созданы демонстрационные отзывы."))
+        Review.objects.get_or_create(
+            product=created_parts[6],  # Воздушный фильтр
+            author=buyer_user,
+            defaults={
+                "rating": 4,
+                "text": "Хороший воздушный фильтр, встал в штатный короб без зазоров.",
+                "is_approved": False,
+            },
+        )
+        Review.objects.get_or_create(
+            product=created_parts[10],  # Свеча зажигания
+            author=manager_user,
+            defaults={
+                "rating": 5,
+                "text": "Двигатель стал запускаться мягче, проверено на личном авто.",
+                "is_approved": False,
+            },
+        )
+        self.stdout.write(self.style.SUCCESS("Созданы демонстрационные отзывы (одобренные и на модерации)."))
 
         self.stdout.write(self.style.SUCCESS("Заполнение демонстрационными данными успешно завершено!"))

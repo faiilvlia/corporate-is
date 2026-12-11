@@ -8,6 +8,10 @@ class OutOfStockError(Exception):
     """Товара на складе меньше, чем требуется в заказе."""
 
 
+class InvalidStatusTransitionError(Exception):
+    """Недопустимый переход статуса заказа."""
+
+
 @transaction.atomic
 def place_order(user, order_data, cart_lines):
     """Создаёт заказ и списывает остатки в единой транзакции."""
@@ -37,3 +41,27 @@ def cancel_order(order):
         Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
     order.status = Order.Status.CANCELLED
     order.save(update_fields=["status", "updated_at"])
+
+
+@transaction.atomic
+def change_order_status(order, new_status):
+    """Переводит заказ в новый статус с проверкой допустимых переходов и возвратом остатков при отмене."""
+    locked_order = Order.objects.select_for_update().prefetch_related("items").get(pk=order.pk)
+    allowed = Order.ALLOWED_TRANSITIONS.get(locked_order.status, [])
+    if new_status not in allowed:
+        status_labels = dict(Order.Status.choices)
+        current_label = status_labels.get(locked_order.status, locked_order.status)
+        target_label = status_labels.get(new_status, new_status)
+        raise InvalidStatusTransitionError(
+            f"Переход статуса заказа из «{current_label}» в «{target_label}» недопустим."
+        )
+
+    if new_status == Order.Status.CANCELLED:
+        for item in locked_order.items.all():
+            Product.objects.filter(pk=item.product_id).update(
+                stock=F("stock") + item.quantity
+            )
+
+    locked_order.status = new_status
+    locked_order.save(update_fields=["status", "updated_at"])
+    return locked_order

@@ -23,6 +23,10 @@ class OrderSerializer(serializers.ModelSerializer):
         write_only=True, required=False, default=False
     )
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+    allowed_transitions = serializers.ListField(
+        child=serializers.CharField(), read_only=True
+    )
+    username = serializers.CharField(source="user.username", read_only=True)
     total_price = serializers.DecimalField(
         max_digits=12, decimal_places=2, read_only=True
     )
@@ -31,8 +35,10 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             "id",
+            "username",
             "status",
             "status_display",
+            "allowed_transitions",
             "can_be_cancelled",
             "full_name",
             "phone",
@@ -43,7 +49,13 @@ class OrderSerializer(serializers.ModelSerializer):
             "total_price",
             "confirm_incompatible",
         ]
-        read_only_fields = ["status", "created_at", "can_be_cancelled"]
+        read_only_fields = [
+            "username",
+            "status",
+            "allowed_transitions",
+            "created_at",
+            "can_be_cancelled",
+        ]
 
     def validate_items(self, items):
         if not items:
@@ -84,3 +96,7 @@ class OrderSerializer(serializers.ModelSerializer):
             return place_order(user, validated_data, cart_lines)
         except OutOfStockError as error:
             raise serializers.ValidationError({"detail": str(error)})
+
+
+class OrderStatusUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Order.Status.choices)

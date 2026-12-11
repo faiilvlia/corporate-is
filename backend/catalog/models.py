@@ -48,7 +48,7 @@ class Category(models.Model):
         return reverse("catalog:product_list_by_category", args=[self.slug])
 
     @property
-    def accent_rgb(self):
+    def accent_rgb(self) -> str:
         return ACCENT_RGB.get(self.accent, ACCENT_RGB["diamond"])
 
 
