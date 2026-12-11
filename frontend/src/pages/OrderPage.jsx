@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import { Link, useLoaderData, useLocation } from 'react-router'
-import { cancelOrder } from '../api.js'
+import { useEffect } from 'react'
+import { Link, useFetcher, useLoaderData, useLocation } from 'react-router'
 import { useCatalog } from '../context/CatalogContext.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { formatPrice } from '../utils/format.js'
@@ -13,31 +12,27 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
 function OrderPage() {
   const initialOrder = useLoaderData()
   const location = useLocation()
+  const fetcher = useFetcher()
   const { bumpCatalogVersion } = useCatalog()
 
-  const [orderOverride, setOrderOverride] = useState(null)
-  const [cancelError, setCancelError] = useState(null)
-  const [isCancelling, setIsCancelling] = useState(false)
-
   const order =
-    orderOverride && orderOverride.id === initialOrder.id
-      ? orderOverride
+    fetcher.data?.ok && fetcher.data.order.id === initialOrder.id
+      ? fetcher.data.order
       : initialOrder
+
+  const isCancelling = fetcher.state !== 'idle'
+  const cancelError = fetcher.data?.ok === false ? fetcher.data.error : null
 
   useDocumentTitle(`Заказ №${order.id}`)
 
-  async function handleCancel() {
-    setIsCancelling(true)
-    setCancelError(null)
-    try {
-      const updated = await cancelOrder(order.id)
-      setOrderOverride(updated)
+  useEffect(() => {
+    if (fetcher.data?.ok) {
       bumpCatalogVersion()
-    } catch (err) {
-      setCancelError(err.message)
-    } finally {
-      setIsCancelling(false)
     }
+  }, [fetcher.data, bumpCatalogVersion])
+
+  function handleCancel() {
+    fetcher.submit(null, { method: 'post' })
   }
 
   return (
@@ -78,34 +73,36 @@ function OrderPage() {
           {order.address}
         </p>
 
-        <table className="table align-middle mb-4">
-          <thead>
-            <tr className="small text-muted font-sans-luxury">
-              <th>ЗАПЧАСТЬ</th>
-              <th>КОЛ-ВО</th>
-              <th className="text-end">СУММА</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items.map((item) => (
-              <tr key={item.product_id}>
-                <td>
-                  <Link
-                    to={`/products/${item.product_id}`}
-                    className="font-serif-luxury fs-6 text-dark text-decoration-none d-block"
-                  >
-                    {item.title}
-                  </Link>
-                  {item.sku && <span className="badge-sku">{item.sku}</span>}
-                </td>
-                <td>{item.quantity} шт.</td>
-                <td className="text-end fw-semibold">
-                  {formatPrice(item.price * item.quantity)}
-                </td>
+        <div className="table-responsive mb-4">
+          <table className="table align-middle mb-0">
+            <thead>
+              <tr className="small text-muted font-sans-luxury">
+                <th>ЗАПЧАСТЬ</th>
+                <th>КОЛ-ВО</th>
+                <th className="text-end">СУММА</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {order.items.map((item) => (
+                <tr key={item.product_id}>
+                  <td>
+                    <Link
+                      to={`/products/${item.product_id}`}
+                      className="font-serif-luxury fs-6 text-dark text-decoration-none d-block"
+                    >
+                      {item.title}
+                    </Link>
+                    {item.sku && <span className="badge-sku">{item.sku}</span>}
+                  </td>
+                  <td>{item.quantity} шт.</td>
+                  <td className="text-end fw-semibold">
+                    {formatPrice(item.price * item.quantity)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <div className="d-flex justify-content-between align-items-baseline border-top pt-3 mb-4">
           <span className="font-sans-luxury fw-bold">ИТОГО:</span>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { fetchProducts } from '../api.js'
 import HeroLanding from '../components/HeroLanding.jsx'
@@ -9,6 +8,7 @@ import { useCart } from '../context/CartContext.js'
 import { useCatalog } from '../context/CatalogContext.js'
 import { useGarage } from '../context/GarageContext.js'
 import { categoriesList } from '../data/autopartsData.js'
+import { useDebounce } from '../hooks/useDebounce.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { useFetch } from '../hooks/useFetch.js'
 import {
@@ -36,16 +36,9 @@ function CatalogPage() {
   const activeCategoryTitle = activeCategoryObj ? activeCategoryObj.name : ''
 
   const filters = filtersFromSearchParams(searchParams, forcedCategory)
-  const [debouncedQuery, setDebouncedQuery] = useState(filters.query.trim())
+  const debouncedQuery = useDebounce(filters.query.trim(), 300)
 
   useDocumentTitle(activeCategoryTitle || 'Каталог')
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(filters.query.trim())
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [filters.query])
 
   const ordering = sortToOrdering(filters.sort)
 
@@ -62,8 +55,10 @@ function CatalogPage() {
         search: debouncedQuery,
         category: filters.category,
         manufacturer: filters.manufacturer,
-        inStock: filters.onlyInStock,
+        brand: filters.brand,
         model: filters.model,
+        year: filters.year,
+        inStock: filters.onlyInStock,
         ordering,
         signal,
       }),
@@ -72,8 +67,10 @@ function CatalogPage() {
       debouncedQuery,
       filters.category,
       filters.manufacturer,
-      filters.onlyInStock,
+      filters.brand,
       filters.model,
+      filters.year,
+      filters.onlyInStock,
       ordering,
       catalogVersion,
     ],
@@ -88,11 +85,26 @@ function CatalogPage() {
     const nextFilters = {
       ...filters,
       [name]: value,
+      ...(name === 'brand' ? { model: '' } : {}),
       page: 1,
     }
     setSearchParams(
       filtersToSearchParams(nextFilters, { omitCategory: Boolean(categorySlug) }),
       { replace: name === 'query' },
+    )
+  }
+
+  function applyGarageFilter() {
+    if (!selectedCar) return
+    const nextFilters = {
+      ...filters,
+      brand: selectedCar.brand,
+      model: selectedCar.carKey,
+      year: String(selectedCar.year),
+      page: 1,
+    }
+    setSearchParams(
+      filtersToSearchParams(nextFilters, { omitCategory: Boolean(categorySlug) }),
     )
   }
 
@@ -154,17 +166,21 @@ function CatalogPage() {
               )}
 
               {selectedCar && (
-                <div className="d-flex align-items-center justify-content-between p-3 mb-3 bg-white border shadow-sm">
-                  <div className="d-flex align-items-center gap-2">
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 bg-white border shadow-sm">
+                  <div className="d-flex flex-wrap align-items-center gap-2">
                     <span
                       className="badge bg-dark py-2 px-3 fw-normal font-sans-luxury"
                       style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
                     >
                       ГАРАЖ: {selectedCar.brand} {selectedCar.model} ({selectedCar.year})
                     </span>
-                    <span className="small text-muted">
-                      Подсветка совместимых оригинальных запчастей
-                    </span>
+                    <button
+                      type="button"
+                      className="btn-cartier-dark btn-sm"
+                      onClick={applyGarageFilter}
+                    >
+                      Подобрать под моё авто
+                    </button>
                   </div>
                   <button
                     type="button"

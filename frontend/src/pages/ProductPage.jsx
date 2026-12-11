@@ -6,6 +6,7 @@ import {
   fetchProductReviews,
   fetchProducts,
 } from '../api.js'
+import StarRating from '../components/StarRating.jsx'
 import { useAuth } from '../context/AuthContext.js'
 import { useCart } from '../context/CartContext.js'
 import { useCatalog } from '../context/CatalogContext.js'
@@ -36,7 +37,16 @@ function ProductPage() {
   const [reviewText, setReviewText] = useState('')
   const [reviewError, setReviewError] = useState(null)
   const [reviewFieldErrors, setReviewFieldErrors] = useState({})
+  const [reviewSuccess, setReviewSuccess] = useState(false)
   const [isReviewSubmitting, setIsReviewSubmitting] = useState(false)
+
+  const [extraReviewsState, setExtraReviewsState] = useState({
+    productId: null,
+    items: [],
+    page: 1,
+    hasMore: null,
+  })
+  const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false)
 
   useDocumentTitle(product.title)
 
@@ -44,6 +54,24 @@ function ProductPage() {
     pushRecentId(product.id)
     registerProducts([product])
   }, [product, registerProducts])
+
+  const { data: firstReviewsData, isLoading: reviewsLoading } = useFetch(
+    (signal) => fetchProductReviews(product.id, { page: 1, signal }),
+    [product.id],
+  )
+
+  const firstPageItems = Array.isArray(firstReviewsData)
+    ? firstReviewsData
+    : (firstReviewsData?.results ?? [])
+  const hasSameProductExtra = extraReviewsState.productId === product.id
+  const reviews = hasSameProductExtra
+    ? [...firstPageItems, ...extraReviewsState.items]
+    : firstPageItems
+  const reviewsPage = hasSameProductExtra ? extraReviewsState.page : 1
+  const reviewsHasMore = hasSameProductExtra && extraReviewsState.hasMore !== null
+    ? extraReviewsState.hasMore
+    : Boolean(firstReviewsData?.next)
+  const reviewsTotal = firstReviewsData?.count ?? reviews.length
 
   const { data: relatedResponse, isLoading: relatedLoading } = useFetch(
     (signal) =>
@@ -55,20 +83,10 @@ function ProductPage() {
     [product.category_slug],
   )
 
-  const {
-    data: reviewsData,
-    isLoading: reviewsLoading,
-    reload: reloadReviews,
-  } = useFetch(
-    (signal) => fetchProductReviews(product.id, { signal }),
-    [product.id],
-  )
-
   const relatedProducts = (relatedResponse?.results ?? [])
     .filter((item) => String(item.id) !== String(product.id))
     .slice(0, 3)
 
-  const reviews = reviewsData ?? []
   const inCart = getQuantity(product.id)
   const available = product.stock - inCart
   const isCompatible = selectedCar
@@ -79,11 +97,31 @@ function ProductPage() {
     ? `/category/${product.category_slug}`
     : '/'
 
+  async function handleLoadMoreReviews() {
+    const nextPage = reviewsPage + 1
+    setReviewsLoadingMore(true)
+    try {
+      const data = await fetchProductReviews(product.id, { page: nextPage })
+      const list = Array.isArray(data) ? data : (data.results ?? [])
+      setExtraReviewsState((prev) => ({
+        productId: product.id,
+        items: prev.productId === product.id ? [...prev.items, ...list] : list,
+        page: nextPage,
+        hasMore: Boolean(data?.next),
+      }))
+    } catch {
+      // игнорируем сбой подгрузки
+    } finally {
+      setReviewsLoadingMore(false)
+    }
+  }
+
   async function handleReviewSubmit(e) {
     e.preventDefault()
     setIsReviewSubmitting(true)
     setReviewError(null)
     setReviewFieldErrors({})
+    setReviewSuccess(false)
 
     try {
       await createProductReview(product.id, {
@@ -92,7 +130,7 @@ function ProductPage() {
       })
       setReviewText('')
       setRating(5)
-      reloadReviews()
+      setReviewSuccess(true)
       const freshProduct = await fetchProduct(product.id)
       setProductOverride(freshProduct)
       registerProducts([freshProduct])
@@ -122,10 +160,13 @@ function ProductPage() {
         <div className="row g-5 align-items-center">
           <div className="col-md-5 text-center">
             <img
-              src={product.image ?? '/no-image.svg'}
+              src={product.image || '/no-image.svg'}
               alt={product.title}
               className="img-fluid"
               style={{ maxHeight: '320px', objectFit: 'contain' }}
+              onError={(e) => {
+                e.currentTarget.src = '/no-image.svg'
+              }}
             />
           </div>
 
@@ -211,9 +252,16 @@ function ProductPage() {
         </div>
       </div>
 
-      {/* Блок отзывов (Задание 7) */}
+      {/* Блок отзывов (Модуль М1) */}
       <section className="card border shadow-sm bg-white p-4 p-lg-5 mt-5">
-        <h2 className="font-serif-luxury fs-3 mb-4">Отзывы покупателей</h2>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <h2 className="font-serif-luxury fs-3 mb-0">Отзывы покупателей</h2>
+          {reviewsTotal > 0 && (
+            <span className="small text-muted">
+              Показано {reviews.length} из {reviewsTotal}
+            </span>
+          )}
+        </div>
 
         <div className="row g-5">
           <div className="col-lg-7">
@@ -222,7 +270,7 @@ function ProductPage() {
             )}
             {!reviewsLoading && reviews.length === 0 && (
               <p className="small text-muted mb-0">
-                На эту запчасть пока нет отзывов. Станьте первым!
+                На эту запчасть пока нет одобренных отзывов.
               </p>
             )}
             {!reviewsLoading && reviews.length > 0 && (
@@ -244,30 +292,56 @@ function ProductPage() {
                     <p className="small mb-0 text-dark">{rev.text}</p>
                   </article>
                 ))}
+                {reviewsHasMore && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      className="btn-cartier btn-sm"
+                      disabled={reviewsLoadingMore}
+                      onClick={handleLoadMoreReviews}
+                    >
+                      {reviewsLoadingMore ? 'ЗАГРУЗКА…' : 'ПОКАЗАТЬ ЕЩЁ'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
 
           <div className="col-lg-5">
-            {user ? (
+            {reviewSuccess && (
+              <div className="alert alert-success small mb-3" role="status">
+                Спасибо! Отзыв отправлен на модерацию и появится после проверки
+                менеджером.
+              </div>
+            )}
+
+            {!user ? (
+              <div className="p-4 border bg-light">
+                <p className="small text-muted mb-3">
+                  Чтобы оставить отзыв о запчасти, войдите в личный кабинет.
+                </p>
+                <Link
+                  to="/login"
+                  state={{ from: `/products/${product.id}` }}
+                  className="btn-cartier-dark btn-sm text-decoration-none"
+                >
+                  ВОЙТИ И НАПИСАТЬ ОТЗЫВ
+                </Link>
+              </div>
+            ) : product.can_review ? (
               <form onSubmit={handleReviewSubmit} className="p-4 border bg-light">
                 <h6 className="font-sans-luxury mb-3">ОСТАВИТЬ ОТЗЫВ</h6>
                 <div className="mb-3">
-                  <label htmlFor="reviewRating" className="form-label label-caps">
+                  <label htmlFor="reviewRating" className="form-label label-caps d-block">
                     Оценка
                   </label>
-                  <select
+                  <StarRating
                     id="reviewRating"
-                    className="form-select form-select-sm"
                     value={rating}
-                    onChange={(e) => setRating(e.target.value)}
-                  >
-                    <option value="5">5 — Отлично</option>
-                    <option value="4">4 — Хорошо</option>
-                    <option value="3">3 — Нормально</option>
-                    <option value="2">2 — Плохо</option>
-                    <option value="1">1 — Очень плохо</option>
-                  </select>
+                    onChange={setRating}
+                    label="Оценка товара"
+                  />
                   {reviewFieldErrors.rating && (
                     <div className="text-danger small mt-1">
                       {[].concat(reviewFieldErrors.rating).join(' ')}
@@ -306,21 +380,16 @@ function ProductPage() {
                   className="btn-cartier-dark btn-sm w-100"
                   disabled={isReviewSubmitting}
                 >
-                  {isReviewSubmitting ? 'ОТПРАВКА…' : 'ОПУБЛИКОВАТЬ ОТЗЫВ'}
+                  {isReviewSubmitting ? 'ОТПРАВКА…' : 'ОТПРАВИТЬ НА МОДЕРАЦИЮ'}
                 </button>
               </form>
             ) : (
               <div className="p-4 border bg-light">
-                <p className="small text-muted mb-3">
-                  Чтобы оставить отзыв о запчасти, войдите в личный кабинет.
+                <h6 className="font-sans-luxury mb-2">ПРАВИЛО ОТЗЫВОВ (М1)</h6>
+                <p className="small text-muted mb-0">
+                  Оставить отзыв на эту запчасть можно только после её получения в
+                  выполненном заказе (не более одного отзыва от покупателя).
                 </p>
-                <Link
-                  to="/login"
-                  state={{ from: `/products/${product.id}` }}
-                  className="btn-cartier-dark btn-sm text-decoration-none"
-                >
-                  ВОЙТИ И НАПИСАТЬ ОТЗЫВ
-                </Link>
               </div>
             )}
           </div>

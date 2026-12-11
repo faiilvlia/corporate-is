@@ -9,7 +9,7 @@ import { useGarage } from '../context/GarageContext.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { calculateDiscount, formatPrice } from '../utils/format.js'
 
-function validate(form) {
+function validate(form, hasIncompatibleParts = false) {
   const errors = {}
   if (form.name.trim().length < 2) {
     errors.name = 'Укажите контактное лицо (не менее 2 символов)'
@@ -28,6 +28,10 @@ function validate(form) {
   ) {
     errors.promoCode = 'Неверный промокод (доступны: STUDENT10, AUTOPARTS10)'
   }
+  if (hasIncompatibleParts && !form.confirmIncompatible) {
+    errors.confirmIncompatible =
+      'Подтвердите оформление, если деталь берётся для другого автомобиля'
+  }
   if (!form.agree) {
     errors.agree = 'Необходимо подтвердить согласие на обработку персональных данных'
   }
@@ -38,7 +42,7 @@ function CheckoutPage() {
   const { user } = useAuth()
   const { cartReady, lines, total, clearCart } = useCart()
   const { bumpCatalogVersion } = useCatalog()
-  const { selectedCar } = useGarage()
+  const { selectedCar, garageCars } = useGarage()
 
   const defaultName = user
     ? `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.username
@@ -51,6 +55,7 @@ function CheckoutPage() {
     address: '',
     comment: '',
     promoCode: '',
+    confirmIncompatible: false,
     agree: false,
   }))
   const [submitted, setSubmitted] = useState(false)
@@ -83,17 +88,21 @@ function CheckoutPage() {
     return <Navigate to="/cart" replace />
   }
 
-  const errors = validate(form)
+  const carsToCheck = garageCars.length > 0 ? garageCars : selectedCar ? [selectedCar] : []
+  const incompatibleParts =
+    carsToCheck.length > 0
+      ? lines
+          .map((l) => l.product)
+          .filter(
+            (p) => p && !carsToCheck.some((car) => p.compat?.includes(car.carKey)),
+          )
+      : []
+
+  const errors = validate(form, incompatibleParts.length > 0)
   const hasErrors = Object.keys(errors).length > 0
 
   const discount = calculateDiscount(total, form.promoCode)
   const finalTotal = total - discount
-
-  const incompatibleParts = selectedCar
-    ? lines
-        .map((l) => l.product)
-        .filter((p) => p && !p.compat?.includes(selectedCar.carKey))
-    : []
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target
@@ -131,6 +140,7 @@ function CheckoutPage() {
         phone: form.phone.trim(),
         address: form.delivery === 'courier' ? form.address.trim() : 'Самовывоз',
         comment: form.comment.trim(),
+        confirm_incompatible: form.confirmIncompatible,
         items: lines.map((l) => ({
           product_id: Number(l.productId),
           quantity: typeof l.quantity === 'number' ? l.quantity : 1,
@@ -198,8 +208,11 @@ function CheckoutPage() {
             <div className="card-body p-4 p-lg-5">
               <form onSubmit={handleSubmit} noValidate>
                 <div className="mb-3">
-                  <label className="form-label label-caps">Имя заказчика *</label>
+                  <label htmlFor="checkoutName" className="form-label label-caps">
+                    Имя заказчика *
+                  </label>
                   <input
+                    id="checkoutName"
                     name="name"
                     className="form-control form-control-sm"
                     placeholder="Иван Петров"
@@ -210,8 +223,11 @@ function CheckoutPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label label-caps">Номер телефона *</label>
+                  <label htmlFor="checkoutPhone" className="form-label label-caps">
+                    Номер телефона *
+                  </label>
                   <input
+                    id="checkoutPhone"
                     name="phone"
                     type="tel"
                     className="form-control form-control-sm"
@@ -223,7 +239,7 @@ function CheckoutPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label label-caps">Способ доставки</label>
+                  <span className="form-label label-caps d-block">Способ доставки</span>
                   <div className="d-flex gap-4 mt-1">
                     <div className="form-check">
                       <input
@@ -258,10 +274,11 @@ function CheckoutPage() {
 
                 {form.delivery === 'courier' && (
                   <div className="mb-3">
-                    <label className="form-label label-caps">
+                    <label htmlFor="checkoutAddress" className="form-label label-caps">
                       Адрес доставки *
                     </label>
                     <input
+                      id="checkoutAddress"
                       name="address"
                       className="form-control form-control-sm"
                       placeholder="г. Новосибирск, ул. Ленина, д. 10"
@@ -275,10 +292,11 @@ function CheckoutPage() {
                 )}
 
                 <div className="mb-3">
-                  <label className="form-label label-caps">
+                  <label htmlFor="checkoutComment" className="form-label label-caps">
                     VIN-код авто или комментарий к заказу
                   </label>
                   <textarea
+                    id="checkoutComment"
                     name="comment"
                     rows="2"
                     className="form-control form-control-sm"
@@ -292,8 +310,11 @@ function CheckoutPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label label-caps">Промокод</label>
+                  <label htmlFor="checkoutPromo" className="form-label label-caps">
+                    Промокод
+                  </label>
                   <input
+                    id="checkoutPromo"
                     name="promoCode"
                     className="form-control form-control-sm"
                     placeholder="STUDENT10 или AUTOPARTS10"
@@ -306,6 +327,31 @@ function CheckoutPage() {
                     </div>
                   )}
                 </div>
+
+                {incompatibleParts.length > 0 && (
+                  <div className="mb-3 form-check">
+                    <input
+                      type="checkbox"
+                      name="confirmIncompatible"
+                      className="form-check-input"
+                      id="confirmIncompatibleCheck"
+                      checked={form.confirmIncompatible}
+                      onChange={handleChange}
+                    />
+                    <label
+                      className="form-check-label small text-dark fw-semibold"
+                      htmlFor="confirmIncompatibleCheck"
+                    >
+                      Подтверждаю оформление заказа с деталями, несовместимыми с моим
+                      гаражом *
+                    </label>
+                    {submitted && errors.confirmIncompatible && (
+                      <div className="text-danger small mt-1">
+                        {errors.confirmIncompatible}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="mb-4 form-check">
                   <input

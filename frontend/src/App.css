@@ -103,3 +103,47 @@
 .veloce-breadcrumbs a:hover {
   color: var(--color-ruby, #a40b40);
 }
+
+/* Глобальный индикатор переходов React Router (Р3) */
+@keyframes veloceRouteSlide {
+  0% {
+    transform: translateX(-60%);
+  }
+  100% {
+    transform: translateX(160%);
+  }
+}
+
+.veloce-route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2000;
+  background: rgba(164, 11, 64, 0.15);
+  overflow: hidden;
+}
+
+.veloce-route-progress::after {
+  content: '';
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: var(--color-ruby, #a40b40);
+  animation: veloceRouteSlide 1s ease-in-out infinite;
+}
+
+/* Доступный фокус для звёздного рейтинга (М1) */
+.star-rating-btn:focus-visible {
+  outline: 2px solid var(--color-ruby, #a40b40);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Защита от горизонтальной прокрутки на 360px */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}

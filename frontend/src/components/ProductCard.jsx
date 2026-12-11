@@ -31,11 +31,14 @@ function ProductCard({ product }) {
       {/* Фрейм изображения */}
       <div className="product-card-media">
         <img
-          src={product.image ?? '/no-image.svg'}
+          src={product.image || '/no-image.svg'}
           alt={product.title}
           loading="lazy"
           className="img-fluid"
           style={{ maxHeight: '180px', objectFit: 'contain' }}
+          onError={(e) => {
+            e.currentTarget.src = '/no-image.svg'
+          }}
         />
         {isCompatible === true && (
           <span

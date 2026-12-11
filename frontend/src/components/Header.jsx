@@ -62,6 +62,7 @@ function Header({ onOpenAddCarModal, onToggleMenu }) {
             <i className="bi bi-search header-search-icon" aria-hidden="true" />
             <input
               type="search"
+              aria-label="Поиск по каталогу"
               className="header-search-input"
               placeholder="Поиск по названию, артикулу или OEM..."
               value={searchQuery}
@@ -189,6 +190,19 @@ function Header({ onOpenAddCarModal, onToggleMenu }) {
           {/* Аккаунт */}
           {user ? (
             <>
+              {user.is_manager && (
+                <NavLink
+                  to="/manager/orders"
+                  className={({ isActive }) =>
+                    `utility-link text-decoration-none text-danger fw-semibold d-none d-lg-inline-flex ${
+                      isActive ? 'veloce-nav-active' : ''
+                    }`
+                  }
+                >
+                  <i className="bi bi-briefcase me-1" />
+                  <span>ПАНЕЛЬ МЕНЕДЖЕРА</span>
+                </NavLink>
+              )}
               <NavLink
                 to="/orders"
                 className={({ isActive }) =>

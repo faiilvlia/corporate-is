@@ -16,8 +16,10 @@ export function setUnauthorizedHandler(handler) {
 }
 
 async function send(path, { method = 'GET', body, auth = true, signal } = {}) {
+  const isFormData =
+    typeof FormData !== 'undefined' && body instanceof FormData
   const headers = {}
-  if (body !== undefined) {
+  if (body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json'
   }
   const token = getAccessToken()
@@ -31,7 +33,12 @@ async function send(path, { method = 'GET', body, auth = true, signal } = {}) {
       method,
       headers,
       credentials: 'include',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : isFormData
+            ? body
+            : JSON.stringify(body),
       signal,
     })
   } catch (err) {
@@ -61,7 +68,6 @@ async function performTokenRefresh() {
   return true
 }
 
-// Задание 5: одно обновление access-токена на все параллельные 401-запросы
 function refreshAccessTokenShared() {
   if (!refreshPromise) {
     refreshPromise = performTokenRefresh().finally(() => {
@@ -122,14 +128,26 @@ export function fetchCategories({ signal } = {}) {
   return request('/api/catalog/categories/', { auth: false, signal })
 }
 
+export function fetchManufacturers({ signal } = {}) {
+  return request('/api/catalog/manufacturers/', { auth: false, signal })
+}
+
+export function fetchCarModels({ brand = '', signal } = {}) {
+  const qs = brand ? `?brand=${encodeURIComponent(brand)}` : ''
+  return request(`/api/catalog/car-models/${qs}`, { auth: false, signal })
+}
+
 export function fetchProducts({
   page = 1,
   pageSize = 8,
   search = '',
   category = '',
   manufacturer = '',
-  inStock = false,
+  brand = '',
   model = '',
+  year = '',
+  inStock = false,
+  garage = false,
   ordering = '',
   signal,
 } = {}) {
@@ -139,29 +157,53 @@ export function fetchProducts({
   if (search.trim()) params.set('search', search.trim())
   if (category) params.set('category', category)
   if (manufacturer) params.set('manufacturer', manufacturer)
-  if (inStock) params.set('in_stock', '1')
+  if (brand) params.set('brand', brand)
   if (model) params.set('model', model)
+  if (year) params.set('year', String(year))
+  if (inStock) params.set('in_stock', '1')
+  if (garage) params.set('garage', '1')
   if (ordering) params.set('ordering', ordering)
 
   const qs = params.toString()
   return request(`/api/catalog/products/${qs ? `?${qs}` : ''}`, {
-    auth: false,
+    auth: Boolean(garage),
     signal,
   })
 }
 
 export function fetchProduct(id, { signal } = {}) {
-  return request(`/api/catalog/products/${id}/`, { auth: false, signal })
+  return request(`/api/catalog/products/${id}/`, { signal })
 }
 
-export function fetchProductReviews(id, { signal } = {}) {
-  return request(`/api/catalog/products/${id}/reviews/`, { auth: false, signal })
+export function fetchProductReviews(id, { page = 1, signal } = {}) {
+  const qs = page > 1 ? `?page=${page}` : ''
+  return request(`/api/catalog/products/${id}/reviews/${qs}`, {
+    auth: false,
+    signal,
+  })
 }
 
 export function createProductReview(id, data) {
   return request(`/api/catalog/products/${id}/reviews/`, {
     method: 'POST',
     body: data,
+  })
+}
+
+export function fetchGarage({ signal } = {}) {
+  return request('/api/garage/', { signal })
+}
+
+export function addGarageCar(data) {
+  return request('/api/garage/', {
+    method: 'POST',
+    body: data,
+  })
+}
+
+export function deleteGarageCar(id) {
+  return request(`/api/garage/${id}/`, {
+    method: 'DELETE',
   })
 }
 
@@ -216,4 +258,63 @@ export function fetchOrder(id, { signal } = {}) {
 
 export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
+}
+
+// --- Рабочее место персонала (/api/manager/) ---
+
+export function fetchManagerOrders({ status = '', search = '', signal } = {}) {
+  const params = new URLSearchParams()
+  if (status) params.set('status', status)
+  if (search.trim()) params.set('search', search.trim())
+  const qs = params.toString()
+  return request(`/api/manager/orders/${qs ? `?${qs}` : ''}`, { signal })
+}
+
+export function changeManagerOrderStatus(id, status) {
+  return request(`/api/manager/orders/${id}/status/`, {
+    method: 'POST',
+    body: { status },
+  })
+}
+
+export function fetchManagerProducts({ search = '', signal } = {}) {
+  const qs = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''
+  return request(`/api/manager/products/${qs}`, { signal })
+}
+
+export function fetchManagerProduct(id, { signal } = {}) {
+  return request(`/api/manager/products/${id}/`, { signal })
+}
+
+export function createManagerProduct(formData) {
+  return request('/api/manager/products/', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export function updateManagerProduct(id, formData) {
+  return request(`/api/manager/products/${id}/`, {
+    method: 'PATCH',
+    body: formData,
+  })
+}
+
+export function deleteManagerProduct(id) {
+  return request(`/api/manager/products/${id}/`, {
+    method: 'DELETE',
+  })
+}
+
+export function fetchManagerReviews({ isApproved = 'false', signal } = {}) {
+  const qs = `?is_approved=${encodeURIComponent(isApproved)}`
+  return request(`/api/manager/reviews/${qs}`, { signal })
+}
+
+export function approveManagerReview(id) {
+  return request(`/api/manager/reviews/${id}/approve/`, { method: 'POST' })
+}
+
+export function rejectManagerReview(id) {
+  return request(`/api/manager/reviews/${id}/reject/`, { method: 'POST' })
 }

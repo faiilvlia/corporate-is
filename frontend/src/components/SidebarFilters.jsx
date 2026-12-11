@@ -24,10 +24,7 @@ function SidebarFilters({
               id="sidebarBrandSelect"
               className="form-select form-select-sm"
               value={filters.brand}
-              onChange={(e) => {
-                onChange('brand', e.target.value)
-                onChange('model', '')
-              }}
+              onChange={(e) => onChange('brand', e.target.value)}
             >
               <option value="">Все марки</option>
               {brands.map((b) => (

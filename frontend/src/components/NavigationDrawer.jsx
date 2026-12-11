@@ -133,6 +133,15 @@ function NavigationDrawer({ isOpen, onClose }) {
             <div className="font-sans-luxury text-muted mb-2 small">
               ВЫ ВОШЛИ КАК: <strong>{user.username}</strong>
             </div>
+            {user.is_manager && (
+              <Link
+                to="/manager/orders"
+                className="app-menu-item-title d-block mb-2 text-decoration-none text-danger"
+                onClick={onClose}
+              >
+                <i className="bi bi-briefcase me-2" /> ПАНЕЛЬ МЕНЕДЖЕРА
+              </Link>
+            )}
             <Link
               to="/orders"
               className="app-menu-item-title d-block mb-2 text-decoration-none"
