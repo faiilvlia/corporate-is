@@ -12,13 +12,20 @@ build/
 
 # Django
 db.sqlite3
+backend/db.sqlite3
+media/
+backend/media/
 *.log
 local_settings.py
 staticfiles/
+backend/staticfiles/
 
 # Environment variables (secrets!)
 .env
-.env.local
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 *.local
 
 # IDE
@@ -36,8 +43,8 @@ Icon?
 
 # Frontend / Node
 node_modules/
-shop-react/node_modules/
-shop-react/dist/
+frontend/node_modules/
+frontend/dist/
 
 # Agent skills cache
 .agents/
