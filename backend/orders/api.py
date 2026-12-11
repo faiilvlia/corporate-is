@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -6,6 +7,15 @@ from .serializers import OrderSerializer
 from .services import cancel_order
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Заказы"], summary="Список заказов текущего покупателя"),
+    retrieve=extend_schema(tags=["Заказы"], summary="Детали заказа текущего покупателя"),
+    create=extend_schema(
+        tags=["Заказы"],
+        summary="Оформление заказа в транзакции",
+        description="Списывает остатки со склада, фиксирует цены и проверяет совместимость с гаражом (Д11).",
+    ),
+)
 class OrderViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -17,6 +27,11 @@ class OrderViewSet(
     def get_queryset(self):
         return self.request.user.orders.prefetch_related("items__product")
 
+    @extend_schema(
+        tags=["Заказы"],
+        summary="Отмена заказа покупателем",
+        description="Отменяет заказ в статусе «Новый» и возвращает остатки на склад.",
+    )
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         order = self.get_object()

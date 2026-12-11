@@ -19,6 +19,9 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
+    confirm_incompatible = serializers.BooleanField(
+        write_only=True, required=False, default=False
+    )
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     total_price = serializers.DecimalField(
         max_digits=12, decimal_places=2, read_only=True
@@ -38,6 +41,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "created_at",
             "items",
             "total_price",
+            "confirm_incompatible",
         ]
         read_only_fields = ["status", "created_at", "can_be_cancelled"]
 
@@ -55,7 +59,27 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         cart_lines = validated_data.pop("items")
+        confirm_incompatible = validated_data.pop("confirm_incompatible", False)
         user = self.context["request"].user
+
+        if user.garage_cars.exists() and not confirm_incompatible:
+            incompatible = [
+                line.product
+                for line in cart_lines
+                if not line.product.is_compatible_with_garage(user)
+            ]
+            if incompatible:
+                names = ", ".join(p.name for p in incompatible)
+                raise serializers.ValidationError(
+                    {
+                        "detail": (
+                            f"Запчасти ({names}) несовместимы с автомобилями из вашего гаража. "
+                            "Подтвердите оформление заказа с учётом предупреждения."
+                        ),
+                        "incompatible_product_ids": [p.pk for p in incompatible],
+                    }
+                )
+
         try:
             return place_order(user, validated_data, cart_lines)
         except OutOfStockError as error:

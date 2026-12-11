@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "drf_spectacular",
     "accounts",
     "catalog",
     "cart",
@@ -115,7 +116,29 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "COERCE_DECIMAL_TO_STRING": False,
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API платформы автозапчастей «Veloce» (Д11-М1)",
+    "DESCRIPTION": (
+        "REST API интернет-магазина автозапчастей с подбором по гаражу автомобиля (Д11) "
+        "и системой отзывов с премодерацией менеджером (М1). "
+        "Включает витрину покупателя, личный кабинет и рабочее место персонала."
+    ),
+    "VERSION": "2.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "LANGUAGE": "ru",
+    "TAGS": [
+        {"name": "Аутентификация", "description": "Вход по JWT, регистрация, профиль и роль пользователя"},
+        {"name": "Каталог", "description": "Категории, производители, марки и модели авто, поиск и фильтрация запчастей"},
+        {"name": "Гараж", "description": "Управление автомобилями в гараже покупателя (правило Д11)"},
+        {"name": "Заказы", "description": "Оформление заказов в транзакции, история и отмена"},
+        {"name": "Отзывы", "description": "Отзывы и рейтинг товаров (правило М1)"},
+        {"name": "Рабочее место персонала", "description": "Эндпоинты менеджера: заказы, каталог с фото, модерация отзывов"},
+    ],
 }
 
 SIMPLE_JWT = {

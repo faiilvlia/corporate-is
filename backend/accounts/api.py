@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.urls import path
+from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -24,6 +25,18 @@ def set_refresh_cookie(response, refresh_token):
     )
 
 
+@extend_schema(
+    tags=["Аутентификация"],
+    summary="Вход по логину и паролю (JWT)",
+    description="Возвращает access-токен в теле ответа и устанавливает refresh-токен в HttpOnly cookie.",
+    examples=[
+        OpenApiExample(
+            "Вход покупателя",
+            value={"username": "buyer", "password": "buyer123"},
+            request_only=True,
+        )
+    ],
+)
 class CookieTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
@@ -33,6 +46,11 @@ class CookieTokenObtainPairView(TokenObtainPairView):
         return response
 
 
+@extend_schema(
+    tags=["Аутентификация"],
+    summary="Обновление access-токена",
+    description="Обновляет access-токен по HttpOnly cookie или переданному refresh-токену.",
+)
 class CookieTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
         refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refresh")
@@ -56,6 +74,11 @@ class CookieTokenRefreshView(TokenRefreshView):
         return response
 
 
+@extend_schema(
+    tags=["Аутентификация"],
+    summary="Выход из системы",
+    description="Удаляет HttpOnly cookie с refresh-токеном.",
+)
 class LogoutView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -66,11 +89,31 @@ class LogoutView(APIView):
         return response
 
 
+@extend_schema(
+    tags=["Аутентификация"],
+    summary="Регистрация покупателя",
+    description="Создаёт нового пользователя с ролью покупателя и проверяет сложность пароля.",
+)
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
 
 
+@extend_schema_view(
+    get=extend_schema(
+        tags=["Аутентификация"],
+        summary="Текущий пользователь и его роль",
+        description="Возвращает данные профиля, включая флаг is_manager и role.",
+    ),
+    patch=extend_schema(
+        tags=["Аутентификация"],
+        summary="Частичное обновление профиля",
+    ),
+    put=extend_schema(
+        tags=["Аутентификация"],
+        summary="Обновление профиля",
+    ),
+)
 class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
 
