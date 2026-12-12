@@ -26,10 +26,17 @@ def set_refresh_cookie(response, refresh_token):
     )
 
 
+def is_mobile_client(request) -> bool:
+    return request.headers.get("X-Client-Type", "").strip().lower() == "mobile"
+
+
 @extend_schema(
     tags=["Аутентификация"],
     summary="Вход по логину и паролю (JWT)",
-    description="Возвращает access-токен в теле ответа и устанавливает refresh-токен в HttpOnly cookie.",
+    description=(
+        "Возвращает access-токен в теле ответа и устанавливает refresh-токен в HttpOnly cookie. "
+        "Для мобильных клиентов (заголовок X-Client-Type: mobile) также возвращает refresh в JSON."
+    ),
     examples=[
         OpenApiExample(
             "Вход покупателя",
@@ -42,15 +49,21 @@ class CookieTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         if response.status_code == status.HTTP_200_OK and "refresh" in response.data:
-            refresh_token = response.data.pop("refresh")
-            set_refresh_cookie(response, refresh_token)
+            if is_mobile_client(request):
+                set_refresh_cookie(response, response.data["refresh"])
+            else:
+                refresh_token = response.data.pop("refresh")
+                set_refresh_cookie(response, refresh_token)
         return response
 
 
 @extend_schema(
     tags=["Аутентификация"],
     summary="Обновление access-токена",
-    description="Обновляет access-токен по HttpOnly cookie или переданному refresh-токену.",
+    description=(
+        "Обновляет access-токен по HttpOnly cookie или переданному refresh-токену. "
+        "Для мобильных клиентов (X-Client-Type: mobile) возвращает обновлённый refresh в JSON."
+    ),
 )
 class CookieTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
@@ -69,6 +82,8 @@ class CookieTokenRefreshView(TokenRefreshView):
 
         data = dict(serializer.validated_data)
         rotated_refresh = data.pop("refresh", None)
+        if rotated_refresh and is_mobile_client(request):
+            data["refresh"] = rotated_refresh
         response = Response(data, status=status.HTTP_200_OK)
         if rotated_refresh:
             set_refresh_cookie(response, rotated_refresh)

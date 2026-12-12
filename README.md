@@ -9,8 +9,9 @@
 
 ## 1. Структура репозитория
 
-- `backend/` — серверная часть на **Django 6.1 + Django REST Framework + SimpleJWT + drf-spectacular** (модели, сервисный слой с транзакциями, ролевой доступ `IsManager`, REST API под `/api/`, OpenAPI/Swagger UI под `/api/docs/`, 34 автоматических теста).
+- `backend/` — серверная часть на **Django 6.1 + Django REST Framework + SimpleJWT + drf-spectacular** (модели, сервисный слой с транзакциями, ролевой доступ `IsManager`, REST API под `/api/`, OpenAPI/Swagger UI под `/api/docs/`, 36 автоматических тестов).
 - `frontend/` — клиентская часть SPA на **React 19 + Vite 8 + React Router 8 (Data Mode)** (витрина покупателя, личный кабинет, защищённое рабочее место персонала `/manager/*`, 15 тестов Vitest + React Testing Library).
+- `mobile/` — мобильный клиент покупателя на **React Native + Expo SDK 58 + Expo Router + TypeScript** (каталог с бесконечной прокруткой, личный «Гараж» Д11, корзина в `AsyncStorage`, JWT в `SecureStore`, заказы и отзывы М1).
 - `.github/workflows/ci.yml` — автоматический конвейер CI (GitHub Actions).
 
 ---
